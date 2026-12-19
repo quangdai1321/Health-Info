@@ -209,7 +209,7 @@ Câu "closing" nhắc lại mức chung đó, không được nói mọi thứ �
 
 /* Neu goi thang vao Ollama that bai, thu lai qua cau noi o cong ben canh.
    Chrome chan trang https goi vao localhost, cau noi them header de duoc phep. */
-let DIA_CHI_DUNG = null;
+let ketNoiGanNhat = null;
 
 function diaChiThay(url) {
   if (url.includes(":11434")) return url.replace(":11434", ":11435");
@@ -218,14 +218,15 @@ function diaChiThay(url) {
 }
 
 async function goiOllama(url, model, prompt, json = true) {
-  const ds = [DIA_CHI_DUNG || url];
-  const alt = diaChiThay(ds[0]);
+  // Khi người dùng đổi máy chủ, tuyệt đối không gửi phiếu về máy chủ cũ.
+  const ds = [ketNoiGanNhat?.requested === url ? ketNoiGanNhat.actual : url];
+  const alt = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):1143[45]\/?$/i.test(ds[0]) ? diaChiThay(ds[0]) : null;
   if (alt) ds.push(alt);
   let loiCuoi = null;
   for (const u of ds) {
     try {
       const r = await goiMot(u, model, prompt, json);
-      DIA_CHI_DUNG = u;
+      ketNoiGanNhat = { requested: url, actual: u };
       return { ...r, url: u };
     } catch (e) { loiCuoi = e; }
   }
@@ -333,15 +334,21 @@ async function chayPipeline(vanBan, url, model, soLanToiDa, log) {
   log("tang2", kq);
 
   const prompt = taoPrompt(kq);
-  let lanCuoi = null, tongGiay = 0;
+  let lanCuoi = null, tongGiay = 0, coPhanHoi = false;
   for (let lan = 1; lan <= soLanToiDa; lan++) {
-    let out, kt;
+    let out, kt, received = false;
     try {
       const r = await goiOllama(url, model, prompt, true);
+      coPhanHoi = received = true;
       tongGiay += r.giay;
       out = JSON.parse(r.text);
+      if (!Array.isArray(out?.items) || typeof out.closing !== "string"
+          || out.items.some(it => typeof it?.code !== "string" || typeof it.explanation !== "string" || !it.explanation.trim())) {
+        throw new Error("Phản hồi thiếu mã chỉ số, lời giải thích hoặc câu kết.");
+      }
+      for (const it of out.items) it.code = timChiSo(it.code) || it.code.toUpperCase();
     } catch (e) {
-      lanCuoi = { lan, kt: { dat: false, loi: [{ loai: "không đọc được JSON", chi_tiet: String(e.message || e) }] } };
+      lanCuoi = { lan, kt: { dat: false, loi: [{ loai: received ? "phản hồi sai định dạng" : "lỗi gọi Ollama", chi_tiet: String(e.message || e) }] } };
       log("tang4", lanCuoi);
       continue;
     }
@@ -350,5 +357,5 @@ async function chayPipeline(vanBan, url, model, soLanToiDa, log) {
     log("tang4", lanCuoi);
     if (kt.dat) return { kq, t1, out, kt, lan, giay: tongGiay, dungBanMau: false };
   }
-  return { kq, t1, out: banMau(kq), kt: { dat: true, loi: [] }, lan: soLanToiDa, giay: tongGiay, dungBanMau: true, truot: lanCuoi };
+  return { kq, t1, out: banMau(kq), kt: { dat: true, loi: [] }, lan: soLanToiDa, giay: tongGiay, dungBanMau: true, coPhanHoi, truot: lanCuoi };
 }

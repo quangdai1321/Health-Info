@@ -1,530 +1,175 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo · Diễn giải kết quả xét nghiệm máu có ràng buộc theo luật</title>
-<style>
-  :root{
-    --navy:#1F3864; --blue:#1565C0; --red:#C62828; --green:#2E7D32; --amber:#E6A700;
-    --bg:#DCE7F5; --card:#FFFFFF; --line:#C9D4E6; --mute:#5A6B85;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:#16233A;
-       font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.45}
-  header{padding:18px 26px 12px}
-  h1{margin:0;font-size:26px;color:var(--navy)}
-  .sub{color:var(--mute);font-size:15px;margin-top:3px}
-  main{padding:0 26px 26px;max-width:1700px;margin:0 auto}
-  .hang{display:flex;gap:18px;flex-wrap:wrap}
-  .the{background:var(--card);border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(20,40,80,.12)}
-  .cot{flex:1 1 440px;min-width:330px}
-  label{display:block;font-weight:700;color:var(--navy);margin-bottom:6px;font-size:15px}
-  textarea,input,select{width:100%;font-family:Consolas,"Courier New",monospace;font-size:16px;
-       padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:#FBFCFE;color:#16233A}
-  textarea{min-height:190px;resize:vertical;line-height:1.5}
-  .nut{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;cursor:pointer;
-       font-family:inherit;font-size:17px;font-weight:700;padding:11px 20px;color:#fff;background:var(--navy)}
-  .nut.do{background:var(--red)} .nut.xanh{background:var(--green)} .nut.phu{background:#64748B}
-  .nut:disabled{opacity:.5;cursor:not-allowed}
-  .hangnut{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
-  .tt{font-size:15px;color:var(--mute)}
-  h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:9px}
-  .cham{width:12px;height:12px;border-radius:50%;display:inline-block}
-  .kq{white-space:pre-wrap;font-size:17px;min-height:120px}
-  .vien-do{border-top:4px solid var(--red)} .vien-xanh{border-top:4px solid var(--green)}
-  table{border-collapse:collapse;width:100%;font-size:15px}
-  th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
-  th{color:var(--navy)}
-  .bt{color:var(--mute)} .td{color:var(--amber);font-weight:700} .ks{color:var(--red);font-weight:700}
-  .loi{background:#FDECEC;border-left:4px solid var(--red);padding:9px 12px;border-radius:6px;margin:7px 0;font-size:15px}
-  .ok{background:#EAF5EA;border-left:4px solid var(--green);padding:9px 12px;border-radius:6px;margin:7px 0;font-size:15px}
-  .canh{background:#FFF8E6;border-left:4px solid var(--amber);padding:9px 12px;border-radius:6px;margin:7px 0;font-size:15px}
-  details{margin-top:12px}
-  summary{cursor:pointer;color:var(--navy);font-weight:700}
-  .nho{font-size:14px;color:var(--mute)}
-  code{background:#EEF3FA;padding:2px 6px;border-radius:4px;font-size:14px}
-  .caidat{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
-  .caidat>div{flex:1 1 180px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HealthInfo · Diễn giải xét nghiệm máu</title>
+  <meta name="description" content="Thử phân loại các chỉ số công thức máu và so sánh hai cách diễn giải với AI trong nghiên cứu HEALTHINFO IV.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="demo.css">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("HI26.theme") || "light"; } catch {}
+  </script>
 </head>
 <body>
 <header>
-  <h1>Để luật quyết định, AI chỉ viết lời giải thích</h1>
-  <div class="sub">Demo hệ thống diễn giải kết quả xét nghiệm máu &middot; HEALTHINFO IV &middot; Paper ID HI26-0013
-    &middot; Trương Quang Đại, Võ Hoàng Khang (HUTECH)</div>
-</header>
-
-<main>
-  <div class="hang">
-    <div class="the cot">
-      <label for="phieu">Phiếu xét nghiệm (mỗi dòng một chỉ số: tên, giá trị, đơn vị)</label>
-      <textarea id="phieu"></textarea>
-      <div class="hangnut">
-        <button class="nut phu" id="btAnh">Quét ảnh phiếu</button>
-        <input type="file" id="fileAnh" accept="image/*" hidden>
-        <span class="nho" id="ttAnh">hoặc kéo ảnh thả vào ô trên, hoặc chụp màn hình rồi Ctrl+V</span>
-      </div>
-      <div id="xemAnh"></div>
-      <div class="hangnut">
-        <button class="nut do" id="btRaw">Hỏi thẳng AI</button>
-        <button class="nut xanh" id="btHe">Chạy qua hệ thống 4 tầng</button>
-        <button class="nut phu" id="btVd">Phiếu ví dụ khác</button>
-        <span class="tt" id="tt"></span>
-      </div>
-      <details>
-        <summary>Cài đặt và cách chạy</summary>
-        <div class="caidat">
-          <div><label for="url">Địa chỉ Ollama</label><input id="url" value="http://localhost:11434"></div>
-          <div><label for="model">Mô hình</label><input id="model" value="qwen2.5:3b"></div>
-          <div><label for="solan">Số lần sinh lại tối đa</label><input id="solan" type="number" min="1" max="5" value="2"></div>
-        </div>
-        <div class="caidat">
-          <div><label for="giong">Giọng đọc kết quả</label>
-            <select id="giong">
-              <option value="trinhduyet">Giọng của trình duyệt — không gửi chữ đi đâu</option>
-              <option value="gemini">Gemini Live — giọng người Việt, gửi chữ lên Google</option>
-            </select></div>
-          <div><label for="khoaGemini">Khóa API Gemini</label><input id="khoaGemini" type="password" placeholder="chỉ cần khi chọn giọng Gemini">
-            <div class="nho" id="ghiChuKhoa"></div></div>
-          <div><label for="tocDo">Tốc độ đọc</label>
-            <select id="tocDo">
-              <option value="1">Chậm, 1,0 lần</option>
-              <option value="1.2">Hơi chậm, 1,2 lần</option>
-              <option value="1.35" selected>Như người nói chuyện, 1,35 lần</option>
-              <option value="1.5">Nhanh, 1,5 lần</option>
-            </select></div>
-          <div><label for="giongGemini">Tên giọng Gemini</label>
-            <select id="giongGemini">
-              <option value="vi-vn-csagent-3">Nữ 39 tuổi, nhẹ nhàng, dễ chịu</option>
-              <option value="vi-vn-assistant-4">Nữ 34 tuổi, ấm áp, giọng trầm</option>
-              <option value="vi-vn-csagent-4">Nữ 24 tuổi, thân thiện</option>
-              <option value="vi-vn-assistant-8">Nữ 24 tuổi, trẻ trung</option>
-              <option value="vi-vn-assistant-2">Nữ 37 tuổi, ấm áp</option>
-              <option value="vi-vn-advisor-1">Nữ 33 tuổi, điềm đạm</option>
-              <option value="vi-vn-tutor-5">Nữ 22 tuổi, rõ ràng</option>
-              <option value="vi-vn-advisor-2">Nam 33 tuổi, điềm đạm</option>
-              <option value="vi-vn-tutor-2">Nam 62 tuổi, chậm rãi</option>
-            </select></div>
-        </div>
-        <p class="nho"><b>Lưu ý:</b> chọn giọng Gemini thì câu giải thích được gửi lên máy chủ Google.
-          Khi demo trước hội đồng, nên dùng giọng trình duyệt để giữ đúng điều bài báo nói là dữ liệu
-          không rời khỏi máy. Khóa API lưu trong trình duyệt của bạn, không gửi đi đâu khác ngoài Google.</p>
-        <div class="hangnut">
-          <button class="nut phu" id="btCauNoi">Dùng cầu nối cổng 11435</button>
-          <button class="nut phu" id="btThang">Gọi thẳng cổng 11434</button>
-          <button class="nut phu" id="btDan">Dán địa chỉ đường hầm</button>
-        </div>
-        <p class="nho">Trang chỉ gọi mô hình chạy trên máy bạn, dữ liệu không gửi đi đâu khác.
-          Trước hết bật Ollama cho phép trang gọi vào: <code>setx OLLAMA_ORIGINS "*"</code>,
-          thoát hẳn Ollama ở khay hệ thống rồi mở lại.
-          <br><b>Nếu trang này chạy trên Vercel</b> thì Chrome chặn trang https gọi vào localhost.
-          Mở thêm một cửa sổ lệnh và chạy <code>python cau_noi.py</code> trong thư mục demo,
-          rồi bấm nút <b>Dùng cầu nối cổng 11435</b> ở trên.</p>
-      </details>
-      <div id="docphieu"></div>
-    </div>
-
-    <div class="the cot vien-do">
-      <h2><span class="cham" style="background:var(--red)"></span>Hỏi thẳng AI, không ràng buộc</h2>
-      <div class="nho">Giống việc người bệnh dán phiếu vào một chatbot phổ thông.</div>
-      <div class="kq" id="raw">—</div>
-    </div>
-
-    <div class="the cot vien-xanh">
-      <h2><span class="cham" style="background:var(--green)"></span>Qua hệ thống 4 tầng</h2>
-      <div class="nho">Luật xếp mức trước, AI chỉ viết lại, rồi máy kiểm tra sáu loại lỗi.</div>
-      <div class="kq" id="he">—</div>
-      <div class="hangnut" id="hangDoc" style="display:none">
-        <button class="nut xanh" id="btDoc">Đọc kết quả cho người bệnh</button>
-        <button class="nut phu" id="btDung">Dừng đọc</button>
-        <span class="tt" id="ttDoc"></span>
-      </div>
-      <div id="baocao"></div>
-
-      <div id="khungHoi" style="display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-        <h2 style="font-size:17px"><span class="cham" style="background:var(--blue)"></span>Hỏi thêm về kết quả</h2>
-        <div class="nho">Máy chỉ trả lời dựa trên bảng ở trên. Hỏi về bệnh hay thuốc thì máy từ chối.</div>
-        <div id="tinNhan" style="margin:10px 0"></div>
-        <div class="hangnut">
-          <input id="cauHoi" placeholder="Ví dụ: tiểu cầu thấp có sao không?" style="flex:1 1 260px">
-          <button class="nut" id="btHoi">Gửi câu hỏi</button>
-          <button class="nut phu" id="btMic">Hỏi bằng giọng nói</button>
-        </div>
-        <div class="nho" id="ttHoi" style="margin-top:6px"></div>
-      </div>
+  <div class="wrap row">
+    <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
+    <nav aria-label="Điều hướng">
+      <a href="#phieu" aria-current="page">Diễn giải CBC</a>
+      <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo thực nghiệm <i data-icon="external"></i></a>
+    </nav>
+    <div class="inline tools">
+      <button class="icon" id="theme" aria-label="Đổi giao diện"></button>
+      <button id="settings"><i data-icon="settings"></i>Cài đặt</button>
     </div>
   </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <img src="cells.webp" class="cells" alt="" width="1456" height="490">
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO</div>
+    <h1>Diễn giải xét&nbsp;nghiệm máu</h1>
+    <p>Luật phân loại từng chỉ số. AI viết lời giải thích.</p>
+  </section>
+
+  <div class="workspace">
+    <section class="card form">
+      <div class="row heading">
+        <h2><i data-icon="file"></i><label for="phieu">Phiếu xét nghiệm</label></h2>
+        <button id="btVd" title="Đổi sang phiếu mẫu tiếp theo"><i data-icon="shuffle"></i>Đổi mẫu</button>
+      </div>
+      <a class="jump" href="#summary">Xem bảng chỉ số <i data-icon="down"></i></a>
+      <p id="hint">Mỗi dòng gồm tên chỉ số, giá trị và đơn vị.</p>
+      <div class="editor" id="editor">
+        <div id="lines" aria-hidden="true"></div>
+        <textarea id="phieu" wrap="off" spellcheck="false" autocorrect="off" autocomplete="off"
+          aria-describedby="hint" placeholder="WBC 11.8 G/L"></textarea>
+        <div class="row strip">
+          <span id="sample"></span>
+          <button class="quiet" id="clear"><i data-icon="trash"></i>Xóa hết</button>
+        </div>
+      </div>
+      <button id="btAnh" aria-describedby="ttAnh">
+        <i data-icon="scan"></i>
+        <span>Quét ảnh phiếu<small>Kéo thả ảnh hoặc dán bằng Ctrl + V</small></span>
+      </button>
+      <input type="file" id="fileAnh" accept="image/*" hidden>
+      <p id="ttAnh" role="status"></p>
+      <div id="xemAnh"></div>
+      <div class="actions">
+        <button class="primary" id="btHe"><i data-icon="layers"></i>Chạy hệ thống 4 tầng</button>
+        <button id="btRaw"><i data-icon="stars"></i>Hỏi thẳng AI</button>
+      </div>
+      <p class="model"><i data-icon="cpu"></i><span id="modelName"></span></p>
+      <p id="destination"></p>
+      <p id="tt" role="status"></p>
+    </section>
+
+    <section id="summary" class="card summary" aria-labelledby="overview">
+      <div class="row heading">
+        <h2 id="overview"><i data-icon="pulse"></i>Tổng quan chỉ số</h2>
+        <div class="segmented" role="group" aria-label="Lọc chỉ số">
+          <button id="all" aria-pressed="true">Tất cả</button>
+          <button id="outside" aria-pressed="false">Ngoài khoảng</button>
+        </div>
+      </div>
+      <div id="stats" role="status"></div>
+      <div id="rejected"></div>
+      <div id="docphieu"></div>
+      <p class="research">Phân loại theo quy tắc nghiên cứu, không dùng để chẩn đoán.</p>
+    </section>
+  </div>
+
+  <div class="outputs">
+    <section class="card result" id="rawPanel" hidden>
+      <h2><i data-icon="stars"></i>Hỏi thẳng AI</h2>
+      <p>Phản hồi gốc của mô hình, chưa qua kiểm tra. Chỉ dùng để so sánh.</p>
+      <div class="kq" id="raw" role="status"></div>
+    </section>
+    <section class="card result" id="systemPanel" hidden>
+      <h2><i data-icon="layers"></i>Hệ thống 4 tầng</h2>
+      <p>Đọc phiếu, xếp mức theo luật, viết lời giải thích và kiểm tra nội dung.</p>
+      <div class="kq" id="he" role="status"></div>
+      <div id="baocao"></div>
+      <div class="hangnut" id="hangDoc" hidden>
+        <button class="primary" id="btDoc"><i data-icon="sound"></i>Đọc kết quả</button>
+        <button id="btDung">Dừng đọc</button>
+        <span class="tt" id="ttDoc" role="status"></span>
+      </div>
+      <div id="khungHoi" hidden>
+        <h3>Hỏi thêm về kết quả</h3>
+        <p>Câu hỏi được gửi đến Ollama cùng dữ liệu chỉ số. Hệ thống chỉ trả lời trong phạm vi phiếu.</p>
+        <div id="tinNhan" role="log"></div>
+        <div class="hangnut">
+          <input id="cauHoi" aria-label="Câu hỏi" placeholder="Ví dụ, chỉ số nào ngoài khoảng?">
+          <button class="primary" id="btHoi">Gửi câu hỏi</button>
+          <button id="btMic">Hỏi bằng giọng nói</button>
+        </div>
+        <p id="ttHoi" role="status"></p>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p><i data-icon="info"></i> Chỉ nhập dữ liệu đã ẩn danh. Kiểm tra địa chỉ Ollama trước khi dùng AI.</p>
+    <p>HI26-0013 &nbsp; · &nbsp; Trương Quang Đại, Võ Hoàng Khang &nbsp; · &nbsp; HUTECH</p>
+  </footer>
 </main>
+
+<dialog id="options" aria-labelledby="optionsTitle">
+  <div class="row heading">
+    <h2 id="optionsTitle"><i data-icon="settings"></i>Cài đặt và cách chạy</h2>
+    <button class="icon" id="close" aria-label="Đóng cài đặt"><i data-icon="close"></i></button>
+  </div>
+  <p>Bảng chỉ số chạy ngay trong trình duyệt. Hai nút AI gửi dữ liệu đến địa chỉ Ollama bạn chọn. Nếu dùng đường hầm, dữ liệu sẽ đi qua dịch vụ trung gian.</p>
+  <div class="caidat model-settings">
+    <div><label for="url">Địa chỉ Ollama</label><input id="url" value="http://localhost:11434"></div>
+    <div><label for="model">Mô hình</label><input id="model" value="qwen2.5:3b" spellcheck="false"></div>
+    <div><label for="solan">Số lần thử tối đa</label><input id="solan" type="number" min="1" max="5" value="2"></div>
+  </div>
+  <div class="caidat">
+    <div><label for="giong">Giọng đọc kết quả</label>
+      <select id="giong">
+        <option value="trinhduyet">Giọng của trình duyệt</option>
+        <option value="gemini">Gemini Live — giọng người Việt, gửi chữ lên Google</option>
+      </select></div>
+    <div><label for="khoaGemini">Khóa API Gemini</label><input id="khoaGemini" autocomplete="off" type="password" placeholder="chỉ cần khi chọn giọng Gemini">
+      <div class="nho" id="ghiChuKhoa"></div></div>
+    <div><label for="tocDo">Tốc độ đọc</label>
+      <select id="tocDo">
+        <option value="1">Chậm, 1,0 lần</option>
+        <option value="1.2">Hơi chậm, 1,2 lần</option>
+        <option value="1.35" selected>Như người nói chuyện, 1,35 lần</option>
+        <option value="1.5">Nhanh, 1,5 lần</option>
+      </select></div>
+    <div><label for="giongGemini">Tên giọng Gemini</label>
+      <select id="giongGemini">
+        <option value="vi-vn-csagent-3">Nữ 39 tuổi, nhẹ nhàng, dễ chịu</option>
+        <option value="vi-vn-assistant-4">Nữ 34 tuổi, ấm áp, giọng trầm</option>
+        <option value="vi-vn-csagent-4">Nữ 24 tuổi, thân thiện</option>
+        <option value="vi-vn-assistant-8">Nữ 24 tuổi, trẻ trung</option>
+        <option value="vi-vn-assistant-2">Nữ 37 tuổi, ấm áp</option>
+        <option value="vi-vn-advisor-1">Nữ 33 tuổi, điềm đạm</option>
+        <option value="vi-vn-tutor-5">Nữ 22 tuổi, rõ ràng</option>
+        <option value="vi-vn-advisor-2">Nam 33 tuổi, điềm đạm</option>
+        <option value="vi-vn-tutor-2">Nam 62 tuổi, chậm rãi</option>
+      </select></div>
+  </div>
+
+  <p class="nho">Giọng Gemini gửi văn bản đến Google. Khóa được lưu trong trình duyệt này. Tính năng nghe và đọc của trình duyệt có thể dùng dịch vụ trực tuyến.</p>
+  <div class="hangnut">
+    <button id="btThang">Gọi thẳng cổng 11434</button>
+    <button id="btCauNoi">Dùng cầu nối cổng 11435</button>
+    <button id="btDan">Dán địa chỉ đường hầm</button>
+  </div>
+  <p>Để dùng AI, khởi động Ollama và tải mô hình đã chọn. Nếu trình duyệt chặn kết nối từ Vercel, thử chạy <code>python cau_noi.py</code> trong thư mục <code>demo</code> rồi chọn cổng 11435.</p>
+  <div class="row"><span role="status" id="configStatus"></span><button class="primary" id="done">Xong</button></div>
+</dialog>
 
 <script src="_chiso.js"></script>
 <script src="pipeline.js"></script>
 <script src="giong_doc.js"></script>
 <script src="hoi_dap.js"></script>
-<script src="khoa.js" onerror="void 0"></script>
-<script>
-const $ = (id) => document.getElementById(id);
-const VI_DU = [
-`WBC 11.8 G/L
-NEUT% 78.5 %
-LYMPH% 14.2 %
-RBC 4.92 T/L
-HGB 145.6 g/L
-PLT 118 G/L
-RDW 15.8 %
-MCV 89.6 fL`,
-`Số lượng bạch cầu 2.1 G/L
-Lượng huyết sắc tố 9.8 g/dL
-Số lượng tiểu cầu 94 G/L
-Số lượng hồng cầu 3.6 T/L
-MCHC 318 g/L`,
-`WBC 7.2 G/L
-HGB 14.6 g/dL
-PLT 265 G/L
-RBC 5.01 T/L
-MCV 88.0 fL
-MCHC 335 g/L`];
-let viTri = 0;
-$("phieu").value = VI_DU[0];
-
-// nho dia chi da nhap, de sau khi tai lai trang khong phai go lai
-try { const luu = localStorage.getItem("dia_chi_ollama"); if (luu) $("url").value = luu; } catch (e) {}
-$("url").addEventListener("change", () => {
-  try { localStorage.setItem("dia_chi_ollama", $("url").value.trim()); } catch (e) {}
-});
-
-const dat = (el, html) => { el.innerHTML = html; };
-const thoat = (s) => String(s).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
-
-function khoa(tat) {
-  ["btRaw", "btHe", "btVd"].forEach((i) => ($(i).disabled = tat));
-}
-
-function dongHo(nhan) {
-  const t0 = Date.now();
-  $("tt").textContent = nhan + " 0,0 giây";
-  return setInterval(() => {
-    $("tt").textContent = `${nhan} ${((Date.now() - t0) / 1000).toFixed(1).replace(".", ",")} giây`;
-  }, 100);
-}
-
-// ---------------------------------------------------- hoi thang AI
-$("btRaw").onclick = async () => {
-  khoa(true); dat($("raw"), "Đang hỏi mô hình…");
-  const h = dongHo("Mô hình đang trả lời:");
-  try {
-    const p = `Đây là kết quả xét nghiệm máu của tôi. Giải thích giúp tôi với:\n\n${$("phieu").value}`;
-    const r = await goiOllama($("url").value, $("model").value, p, false);
-    if (r.url && r.url !== $("url").value) { $("url").value = r.url; }
-    dat($("raw"), thoat(r.text.trim()));
-    $("tt").textContent = `Mô hình trả lời xong sau ${r.giay.toFixed(1).replace(".", ",")} giây`
-      + (r.url.includes("11435") ? " (qua cầu nối)" : "");
-  } catch (e) {
-    dat($("raw"), `<div class="loi">Không gọi được Ollama: ${thoat(e.message || e)}<br>
-      Kiểm tra Ollama đã chạy chưa, và đã đặt <code>OLLAMA_ORIGINS</code> chưa.</div>`);
-    $("tt").textContent = "";
-  } finally { clearInterval(h); khoa(false); }
-};
-
-// ---------------------------------------------------- chay he thong
-$("btHe").onclick = async () => {
-  khoa(true); dat($("he"), "Đang chạy…"); dat($("baocao"), ""); dat($("docphieu"), "");
-  const h = dongHo("Hệ thống đang chạy:");
-  const nhatKy = [];
-  try {
-    const r = await chayPipeline($("phieu").value, $("url").value, $("model").value,
-      Math.max(1, +$("solan").value || 2), (b, d) => nhatKy.push([b, d]));
-    if (r.loi) { dat($("he"), `<div class="loi">${thoat(r.loi)}</div>`); return; }
-    veBangTang12(r);
-    const dong = r.out.items.map((it) => {
-      const k = r.kq.ket.find((x) => x.code === it.code);
-      const lop = k.muc === "kham_som" ? "ks" : k.muc === "theo_doi" ? "td" : "bt";
-      return `<div style="margin:7px 0"><b class="${lop}">${thoat(k.ten)}</b> — ${thoat(it.explanation)}</div>`;
-    }).join("");
-    const mucChung = TEN_MUC[r.kq.nhanPhieu];
-    dat($("he"), dong + `<div class="${r.kq.nhanPhieu === "kham_som" ? "loi" : r.kq.nhanPhieu === "theo_doi" ? "canh" : "ok"}"
-         style="margin-top:12px"><b>${thoat(r.out.closing)}</b></div>`);
-    veBaoCao(r, nhatKy, mucChung);
-    ketQuaCuoi = r;
-    $("hangDoc").style.display = "flex";
-    $("ttDoc").textContent = "";
-    lichSuHoi = [];
-    dat($("tinNhan"), "");
-    $("khungHoi").style.display = "block";
-    $("ttHoi").textContent = "";
-  } catch (e) {
-    dat($("he"), `<div class="loi">Lỗi: ${thoat(e.message || e)}</div>`);
-  } finally { clearInterval(h); khoa(false); }
-};
-
-$("btVd").onclick = () => { viTri = (viTri + 1) % VI_DU.length; $("phieu").value = VI_DU[viTri]; };
-
-// ---------------------------------------------------- quet anh phieu
-const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-let napTess = null;
-
-function napThuVien() {
-  if (napTess) return napTess;
-  napTess = new Promise((ok, loi) => {
-    const s = document.createElement("script");
-    s.src = TESS;
-    s.onload = ok;
-    s.onerror = () => loi(new Error("không tải được thư viện đọc ảnh, máy cần có mạng"));
-    document.head.appendChild(s);
-  });
-  return napTess;
-}
-
-async function quetAnh(file) {
-  khoa(true);
-  dat($("xemAnh"), "");
-  $("ttAnh").textContent = "Đang tải thư viện đọc ảnh…";
-  try {
-    await napThuVien();
-    const url = URL.createObjectURL(file);
-    dat($("xemAnh"), `<img src="${url}" alt="ảnh phiếu" style="max-width:100%;max-height:230px;
-         border:1px solid var(--line);border-radius:7px;margin-top:10px">`);
-    const r = await Tesseract.recognize(url, "vie+eng", {
-      logger: (m) => {
-        if (m.status === "recognizing text")
-          $("ttAnh").textContent = `Đang đọc chữ trong ảnh… ${Math.round(m.progress * 100)}%`;
-      },
-    });
-    const doc = docAnhSangPhieu(r.data.text);
-    let them = "";
-    if (!doc.dong.length) {
-      $("ttAnh").textContent = "Không tìm thấy chỉ số nào trong ảnh, bạn gõ tay giúp.";
-    } else {
-      $("phieu").value = doc.dong.join("\n");
-      $("ttAnh").textContent = `Đọc được ${doc.dong.length} chỉ số.`;
-      them += `<div class="canh"><b>Máy đọc ảnh có thể sai số.</b> Hãy đối chiếu ô bên trên với
-        phiếu gốc trước khi bấm chạy, nhất là dấu chấm thập phân.</div>`;
-    }
-    if (doc.ngo.length) {
-      them += `<div class="loi"><b>${doc.ngo.length} dòng nhiều khả năng bị đọc sai,
-        vì lệch quá xa khoảng tham chiếu:</b><br>` +
-        doc.ngo.map((n) => `· <b>${n.code} = ${n.gt}</b> (khoảng ${thoat(n.khoang)})`).join("<br>") +
-        `<br>Sửa lại trong ô phiếu cho đúng với ảnh.</div>`;
-    }
-    dat($("xemAnh"), $("xemAnh").innerHTML + them +
-      `<details><summary>Chữ thô mà máy đọc được từ ảnh</summary>
-       <pre class="nho" style="white-space:pre-wrap">${thoat(r.data.text)}</pre></details>`);
-  } catch (e) {
-    $("ttAnh").textContent = "Lỗi khi đọc ảnh: " + (e.message || e);
-  } finally { khoa(false); }
-}
-
-$("btAnh").onclick = () => $("fileAnh").click();
-$("fileAnh").onchange = (e) => { if (e.target.files[0]) quetAnh(e.target.files[0]); };
-["dragenter", "dragover"].forEach((t) =>
-  $("phieu").addEventListener(t, (e) => { e.preventDefault(); $("phieu").style.borderColor = "var(--blue)"; }));
-["dragleave", "drop"].forEach((t) =>
-  $("phieu").addEventListener(t, () => ($("phieu").style.borderColor = "")));
-$("phieu").addEventListener("drop", (e) => {
-  e.preventDefault();
-  const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith("image/"));
-  if (f) quetAnh(f);
-});
-document.addEventListener("paste", (e) => {
-  const it = [...(e.clipboardData?.items || [])].find((x) => x.type.startsWith("image/"));
-  if (it) quetAnh(it.getAsFile());
-});
-// ---------------------------------------------------- doc ket qua thanh tieng
-let ketQuaCuoi = null;
-
-try {
-  const k = localStorage.getItem("khoa_gemini"); if (k) $("khoaGemini").value = k;
-  const g = localStorage.getItem("chon_giong"); if (g) $("giong").value = g;
-  const gg = localStorage.getItem("giong_gemini"); if (gg) $("giongGemini").value = gg;
-  const td = localStorage.getItem("toc_do"); if (td) $("tocDo").value = td;
-} catch (e) {}
-// file khoa.js o may co san thi lay luon, khoi phai go
-if (typeof KHOA_GEMINI === "string" && KHOA_GEMINI.trim()) {
-  $("khoaGemini").value = KHOA_GEMINI.trim();
-  $("ghiChuKhoa").textContent = "Đã lấy khóa từ file khoa.js trên máy, không cần nhập.";
-}
-$("khoaGemini").addEventListener("change", () => {
-  try { localStorage.setItem("khoa_gemini", $("khoaGemini").value.trim()); } catch (e) {}
-});
-$("giong").addEventListener("change", () => {
-  try { localStorage.setItem("chon_giong", $("giong").value); } catch (e) {}
-});
-
-// ---------------------------------------------------- hoi dap sau khi co ket qua
-let lichSuHoi = [];
-let traLoiBangGiong = false;      // cau hoi den tu micro thi doc cau tra loi len
-
-function themTin(ai, chu, ghiChu) {
-  const nguoi = ai === "nguoi";
-  const mau = nguoi ? "#E8EFF9" : "#EAF5EA";
-  const ten = nguoi ? "Người bệnh" : "Hệ thống";
-  $("tinNhan").insertAdjacentHTML("beforeend",
-    `<div style="background:${mau};border-radius:8px;padding:9px 12px;margin:7px 0">
-       <div class="nho" style="margin-bottom:3px"><b>${ten}</b></div>
-       <div>${thoat(chu)}</div>
-       ${ghiChu ? `<div class="nho" style="margin-top:5px">${ghiChu}</div>` : ""}
-     </div>`);
-  $("tinNhan").lastElementChild.scrollIntoView({ block: "nearest" });
-}
-
-async function guiCauHoi() {
-  const h = $("cauHoi").value.trim();
-  if (!h || !ketQuaCuoi) return;
-  $("cauHoi").value = "";
-  themTin("nguoi", h);
-  $("btHoi").disabled = true;
-  $("ttHoi").textContent = "Đang trả lời…";
-  const batLoi = [];
-  try {
-    const r = await traLoiCauHoi(h, ketQuaCuoi.kq, $("url").value, $("model").value,
-      lichSuHoi, Math.max(1, +$("solan").value || 2),
-      (d) => { if (!d.kt.dat) batLoi.push(`lần ${d.lan}: ` + d.kt.loi.map((l) => l.loai).join(", ")); });
-    const ghi = r.dungCauMau
-      ? `<span style="color:var(--red)">Câu máy viết bị loại (${thoat(batLoi.join(" · "))}), nên dùng câu từ chối có sẵn.</span>`
-      : batLoi.length
-        ? `Đã loại ${batLoi.length} lần sinh trước đó (${thoat(batLoi.join(" · "))}), câu này qua đủ phép kiểm tra.`
-        : "Qua đủ phép kiểm tra: không từ cấm, không nói ngược, không trấn an sai, không thêm số lạ.";
-    themTin("may", r.chu, ghi);
-    lichSuHoi.push({ ai: "nguoi", chu: h }, { ai: "may", chu: r.chu });
-    $("ttHoi").textContent = "";
-    if (traLoiBangGiong) { traLoiBangGiong = false; docChu(r.chu); }
-  } catch (e) {
-    $("ttHoi").textContent = "Lỗi: " + (e.message || e);
-  } finally { $("btHoi").disabled = false; }
-}
-
-$("btHoi").onclick = guiCauHoi;
-
-// ---------------------------------------------------- hoi bang giong noi
-// Tieng noi duoc chuyen thanh chu ngay trong trinh duyet, roi di qua dung
-// duong hoi dap co rang buoc o tren. Khong giao cau tra loi cho mo hinh ngoai.
-const MayNghe = window.SpeechRecognition || window.webkitSpeechRecognition;
-let dangNghe = null;
-
-$("btMic").onclick = () => {
-  if (dangNghe) { dangNghe.stop(); return; }
-  if (!MayNghe) {
-    $("ttHoi").textContent = "Trình duyệt này không nghe được giọng nói. Dùng Chrome hoặc Edge.";
-    return;
-  }
-  const r = new MayNghe();
-  dangNghe = r;
-  r.lang = "vi-VN";
-  r.interimResults = true;
-  r.maxAlternatives = 1;
-  $("btMic").textContent = "Đang nghe, bấm để dừng";
-  $("ttHoi").textContent = "Mời bạn nói câu hỏi…";
-  r.onresult = (e) => {
-    const chu = [...e.results].map((x) => x[0].transcript).join(" ").trim();
-    $("cauHoi").value = chu;
-    if (e.results[e.results.length - 1].isFinal) {
-      $("ttHoi").textContent = "Nghe được: " + chu;
-      r.stop();
-      traLoiBangGiong = true;
-      guiCauHoi();
-    }
-  };
-  r.onerror = (e) => {
-    $("ttHoi").textContent = e.error === "not-allowed"
-      ? "Trình duyệt chưa được phép dùng micro."
-      : "Không nghe được: " + e.error;
-  };
-  r.onend = () => { dangNghe = null; $("btMic").textContent = "Hỏi bằng giọng nói"; };
-  r.start();
-};
-$("cauHoi").addEventListener("keydown", (e) => { if (e.key === "Enter") guiCauHoi(); });
-
-$("btDung").onclick = () => { dungDoc(); $("ttDoc").textContent = "Đã dừng."; };
-datTocDo($("tocDo").value);
-$("tocDo").addEventListener("change", () => {
-  datTocDo($("tocDo").value);
-  try { localStorage.setItem("toc_do", $("tocDo").value); } catch (e) {}
-});
-$("giongGemini").addEventListener("change", () => {
-  try { localStorage.setItem("giong_gemini", $("giongGemini").value); } catch (e) {}
-});
-
-async function docChu(chu) {
-  if ($("giong").value === "gemini") {
-    const khoa = $("khoaGemini").value.trim();
-    if (!khoa) { $("ttDoc").textContent = "Chưa nhập khóa API Gemini, mở phần Cài đặt để nhập."; return; }
-    $("ttDoc").textContent = "Đang kết nối Gemini Live…";
-    try {
-      const kq = await docBangGeminiLive(chu, khoa, $("giongGemini").value,
-                                         (tin) => ($("ttDoc").textContent = tin));
-      if (kq.boQua) return;                 // nguoi dung da bam doc lan khac
-      const ten = $("giongGemini").selectedOptions[0].textContent;
-      $("ttDoc").textContent = `Đang đọc bằng giọng Gemini (${ten}), ${kq.giay.toFixed(1).replace(".", ",")} giây.`;
-      return;
-    } catch (e) {
-      $("ttDoc").textContent = "Gemini lỗi: " + (e.message || e) + " — chuyển sang giọng trình duyệt.";
-    }
-  }
-  try {
-    const v = docBangTrinhDuyet(chu, (ten, loi) => {
-      if (loi) $("ttDoc").textContent = "Lỗi khi đọc: " + loi;
-      else $("ttDoc").textContent = "Đọc xong.";
-    });
-    $("ttDoc").textContent = v
-      ? `Đang đọc bằng ${v.name}.`
-      : "Máy chưa có giọng tiếng Việt, đang đọc bằng giọng mặc định nên có thể khó nghe.";
-  } catch (e) {
-    $("ttDoc").textContent = "Không đọc được: " + (e.message || e);
-  }
-}
-
-$("btDoc").onclick = async () => {
-  if (!ketQuaCuoi) return;
-  $("btDoc").disabled = true;
-  try { await docChu(chuDeDoc(ketQuaCuoi)); } finally { $("btDoc").disabled = false; }
-};
-
-$("btCauNoi").onclick = () => { $("url").value = "http://localhost:11435"; $("tt").textContent = "Đã chuyển sang cầu nối cổng 11435"; };
-$("btThang").onclick = () => { $("url").value = "http://localhost:11434"; $("tt").textContent = "Đã chuyển sang gọi thẳng cổng 11434"; };
-$("btDan").onclick = async () => {
-  let v = "";
-  try { v = (await navigator.clipboard.readText()).trim(); } catch (e) {}
-  v = prompt("Dán địa chỉ đường hầm (https://....trycloudflare.com)", v || "https://");
-  if (v) {
-    $("url").value = v.trim().replace(/\/+$/, "");
-    try { localStorage.setItem("dia_chi_ollama", $("url").value); } catch (e) {}
-    $("tt").textContent = "Đã đổi sang " + $("url").value;
-  }
-};
-
-// ---------------------------------------------------- hien thi
-function veBangTang12(r) {
-  const hang = r.kq.ket.map((k) => {
-    const lop = k.muc === "kham_som" ? "ks" : k.muc === "theo_doi" ? "td" : "bt";
-    return `<tr><td>${thoat(k.ten)} <span class="nho">(${k.code})</span></td>
-      <td>${thoat(k.goc)}</td><td class="nho">${k.thap}–${k.cao} ${k.dv}</td>
-      <td class="${lop}">${TEN_MUC[k.muc]}</td></tr>`;
-  }).join("");
-  const tuChoi = r.t1.tuChoi.length
-    ? `<div class="canh"><b>Tầng 1 từ chối ${r.t1.tuChoi.length} dòng, không đoán bừa:</b><br>` +
-      r.t1.tuChoi.map((x) => `· ${thoat(x.dong)} — ${thoat(x.ly_do)}`).join("<br>") + "</div>"
-    : "";
-  dat($("docphieu"), `<details open><summary>Tầng 1 và 2 đã xếp mức trước khi gọi AI</summary>
-    <table><tr><th>Chỉ số</th><th>Giá trị</th><th>Khoảng bình thường</th><th>Mức</th></tr>${hang}</table>
-    ${tuChoi}</details>`);
-}
-
-function veBaoCao(r, nhatKy, mucChung) {
-  const lanLoi = nhatKy.filter(([b]) => b === "tang4").map(([, d]) => d).filter((d) => d.kt && !d.kt.dat);
-  let html = "<details open><summary>Tầng 4 đã kiểm tra những gì</summary>";
-  if (lanLoi.length) {
-    html += lanLoi.map((d) => `<div class="loi"><b>Lần sinh thứ ${d.lan} bị loại:</b><br>` +
-      d.kt.loi.map((l) => `· ${thoat(l.loai)} — ${thoat(l.chi_tiet)}`).join("<br>") + "</div>").join("");
-  }
-  html += r.dungBanMau
-    ? `<div class="canh"><b>Sinh lại ${r.lan} lần vẫn chưa đạt, hệ thống dùng bản mẫu cố định.</b><br>
-       Người bệnh vẫn không bao giờ đọc phải câu chưa qua kiểm chứng. Trong thực nghiệm, 36% số phiếu rơi vào trường hợp này.</div>`
-    : `<div class="ok"><b>Qua đủ sáu phép kiểm tra ở lần sinh thứ ${r.lan}.</b><br>
-       Đúng chiều cao thấp · không nói ngược · không từ cấm · không bịa chỉ số · không bỏ sót · câu kết không trấn an sai.</div>`;
-  html += `<div class="nho" style="margin-top:8px">Mức chung do luật quyết định: <b>${mucChung}</b>.
-     Thời gian gọi mô hình: ${r.giay.toFixed(1).replace(".", ",")} giây.</div></details>`;
-  dat($("baocao"), html);
-}
-</script>
+<script src="demo.js"></script>
 </body>
 </html>

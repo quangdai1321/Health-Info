@@ -1,39 +1,44 @@
 # Trang demo — Diễn giải kết quả xét nghiệm máu có ràng buộc theo luật
 
-Trang web một file, dùng để demo trực tiếp khi báo cáo. Tầng 1, 2, 4 chạy ngay trong
-trình duyệt bằng JavaScript. Chỉ tầng 3 gọi mô hình Qwen2.5-3B qua Ollama trên máy bạn,
-nên dữ liệu không gửi ra ngoài.
+[Mở bản demo](https://health-info-demo.vercel.app/) hoặc xem [báo cáo thực nghiệm](https://health-info-demo.vercel.app/reports/index.html).
+
+Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
+Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
+Chỉ dùng dữ liệu đã ẩn danh. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+Hai nút AI gọi máy chủ Ollama trong **Cài đặt**. **Hỏi thẳng AI** gửi nguyên văn phiếu.
+**Chạy hệ thống 4 tầng** gửi các chỉ số đã nhận dạng và kết luận theo luật để mô hình diễn giải.
+Nếu không nhận được phản hồi hợp lệ, trang đánh dấu bản mẫu theo luật. Khi đổi phiếu,
+trang xóa các phản hồi và lịch sử hỏi đáp cũ.
 
 ## Cách 1 — chạy tại chỗ (khuyên dùng khi báo cáo)
 
 ```bash
 ollama serve                 # hoặc mở Ollama từ khay hệ thống
-cd demo
-python -m http.server 8000
+node demo/build.mjs          # từ thư mục gốc của repo
+python -m http.server 8000 --bind 127.0.0.1 --directory demo/public
 ```
 
-Mở trình duyệt vào `http://localhost:8000`. Cách này chắc ăn nhất vì trang và mô hình
-cùng nằm trên `localhost`, không vướng chặn của trình duyệt, và vẫn chạy khi hội trường
-mất mạng.
+Mở `http://localhost:8000`. Chạy lại lệnh build khi chỉnh giao diện hoặc báo cáo.
+Có thể mở trực tiếp `demo/index.html` để xem bảng chỉ số và báo cáo mà không cần Node.js.
 
 ## Cách 2 — deploy lên Vercel
 
-Kéo cả thư mục `demo` vào Vercel, hoặc trỏ Vercel vào repo và đặt Root Directory là `demo`.
-Sau khi có link, **phải cho Ollama chấp nhận trang đó**, nếu không trình duyệt sẽ chặn:
+Dự án `health-info-demo` lấy nhánh `main`, Root Directory là `demo`. Bật quyền
+đọc tệp ngoài thư mục gốc của dự án để `demo/build.mjs` có thể lấy `reports/index.html`.
+Cấu hình trong `demo/vercel.json` dùng `node build.mjs` và xuất `public/`.
+Bước build chỉ sao chép các tệp giao diện và báo cáo tổng hợp, không lấy khóa hay gói chấm mù.
+Sau khi triển khai, kiểm tra trang chính và liên kết **Báo cáo thực nghiệm**.
+
+Nếu dùng Ollama trên máy với bản Vercel, có thể cần cho phép đúng nguồn gọi rồi khởi động lại Ollama.
 
 ```powershell
-setx OLLAMA_ORIGINS "*"
+setx OLLAMA_ORIGINS "https://health-info-demo.vercel.app"
 ```
-
-Rồi thoát hẳn Ollama trong khay hệ thống và mở lại.
-
-Lưu ý: trang chạy trên tên miền `https://...vercel.app` gọi về `http://localhost` có thể bị
-Chrome chặn theo chính sách Private Network Access. Nếu bấm nút mà không có gì xảy ra,
-hãy quay về Cách 1. **Trước khi lên trình bày nên thử trước cả hai cách.**
 
 ## Khi trang chạy trên Vercel mà báo "Failed to fetch"
 
-Chrome chặn trang `https://...vercel.app` gọi vào `http://localhost`, dù Ollama đã cho phép.
+Trình duyệt có thể chặn trang `https://...vercel.app` gọi vào `http://localhost`, dù Ollama đã cho phép.
 Mở thêm một cửa sổ lệnh:
 
 ```bash
@@ -41,12 +46,12 @@ cd demo
 python cau_noi.py
 ```
 
-Rồi trong trang, mở **Cài đặt và cách chạy** và bấm **Dùng cầu nối cổng 11435**.
+Rồi trong trang, mở **Cài đặt** và bấm **Dùng cầu nối cổng 11435**.
 Cầu nối chỉ thêm header mà Chrome đòi rồi chuyển tiếp sang Ollama, không sửa gì nội dung.
 
 ## Cách 3 — dùng bản trên Vercel với mô hình chạy ở máy (đã kiểm chứng)
 
-Chrome chặn trang `https://...vercel.app` gọi thẳng vào `localhost`. Cách vòng qua là
+Trình duyệt có thể chặn trang `https://...vercel.app` gọi thẳng vào `localhost`. Cách vòng qua là
 đưa Ollama ra một địa chỉ https công khai bằng đường hầm Cloudflare.
 
 Bấm đúp **`chay_cho_vercel.bat`**, hoặc chạy tay:
@@ -82,12 +87,12 @@ hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trê
 
 ## Đọc kết quả thành tiếng
 
-Sau khi chạy xong, có nút **Đọc kết quả cho người bệnh**. Đây chính là phần "thêm lớp đọc thành
+Sau khi chạy xong, có nút **Đọc kết quả**. Đây chính là phần "thêm lớp đọc thành
 tiếng cho người già và người đọc kém" nêu trong hướng phát triển của bài báo.
 
 | Giọng | Cần gì | Dữ liệu | Chất lượng |
 |---|---|---|---|
-| **Trình duyệt** (mặc định) | Không cần gì | Chữ không rời khỏi máy | Tùy máy, nhiều máy không có giọng tiếng Việt |
+| **Trình duyệt** (mặc định) | Không cần gì | Tùy dịch vụ giọng nói của máy | Tùy máy, nhiều máy không có giọng tiếng Việt |
 | **Gemini Live** | Khóa API Gemini | Chữ gửi lên máy chủ Google | Giọng người Việt thật, 7 giọng để chọn |
 
 Phần Gemini dùng **Live API qua WebSocket**, model `gemini-3.8-live`, giọng lấy từ thư viện giọng
@@ -108,11 +113,10 @@ Khóa API lưu trong trình duyệt của bạn. Gemini lỗi thì trang tự l�
 
 ## Khóa API để ở máy, khỏi nhập lại
 
-Chép `khoa.mau.js` thành `khoa.js` trong thư mục `demo`, dán khóa Gemini vào, rồi mở lại trang.
-Ô "Khóa API Gemini" sẽ tự điền và hiện dòng "Đã lấy khóa từ file khoa.js trên máy".
-
-`khoa.js` đã nằm trong `.gitignore` nên không bao giờ lên GitHub. Bản chạy trên Vercel không có
-file này, nên ở đó vẫn phải dán khóa một lần, sau đó trình duyệt tự nhớ.
+Khi mở trực tiếp `demo/index.html` trên máy cá nhân, có thể chép `khoa.mau.js` thành
+`khoa.js` trong thư mục `demo` rồi thêm khóa. Không đưa tệp này lên GitHub hoặc máy chủ.
+Bản build và Vercel không bao gồm `khoa.js`. Muốn dùng Gemini, nhập khóa trong **Cài đặt**
+trên trình duyệt cá nhân.
 
 ## Hỏi đáp sau khi có kết quả
 
@@ -160,13 +164,13 @@ Nhận giọng nói cần Chrome hoặc Edge và cần mạng. Lần đầu trì
 
 1. Bấm **Hỏi thẳng AI**: mô hình nhận nguyên phiếu, không ràng buộc gì. Đây là thứ xảy ra
    khi người bệnh dán phiếu vào một chatbot.
-2. Bấm **Chạy qua hệ thống 4 tầng**: trang hiện bảng tầng 1 và 2 đã xếp mức trước khi gọi
+2. Bấm **Chạy hệ thống 4 tầng**: trang hiện bảng tầng 1 và 2 đã xếp mức trước khi gọi
    AI, sau đó là câu AI viết, kèm báo cáo tầng 4 đã kiểm tra những gì.
-3. Nút **Phiếu ví dụ khác** đổi giữa ba phiếu: một phiếu nhiều chỉ số lệch, một phiếu nặng,
+3. Nút **Đổi mẫu** đổi giữa ba phiếu: một phiếu nhiều chỉ số lệch, một phiếu nặng,
    một phiếu bình thường hoàn toàn.
 
-Phiếu mẫu có sẵn hai dòng cố ý sai để cho thấy tầng 1 từ chối thay vì đoán: một dòng tên lạ
-và một dòng thiếu đơn vị.
+Để minh họa cách tầng 1 từ chối dữ liệu, thử thêm một dòng có tên lạ hoặc thiếu đơn vị
+như `HGB 14`. Trang sẽ báo dòng bị bỏ qua ngay phía trên bảng.
 
 ## Thời gian chạy
 
@@ -178,6 +182,7 @@ hơn vì mô hình phải nạp vào bộ nhớ, nên **hãy chạy thử một 
 
 | File | Nội dung |
 |---|---|
-| `index.html` | Giao diện |
+| `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
+| `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
 | `pipeline.js` | Bốn tầng, viết lại từ `src/classifier.py` và `src/prompt_builder.py` |
 | `_chiso.js` | Bảng 22 chỉ số, sinh từ `data/reference_ranges.csv` |

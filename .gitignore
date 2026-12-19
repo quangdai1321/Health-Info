@@ -41,6 +41,7 @@ demo/cloudflared.exe
 # Khoa API de o may, khong day len GitHub
 demo/khoa.js
 src/demo/khoa.js
+/demo/public/
 
 # Form ban quyen da ky - CHUA CHU KY TAY cua tac gia.
 # Repo nay cong khai tren GitHub, day chu ky len la de bi sao chep va lam gia.
