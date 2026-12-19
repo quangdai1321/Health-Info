@@ -47,3 +47,14 @@ src/demo/khoa.js
 # Giu trong may, nop thang cho ban to chuc, khong commit.
 *Copyright-Signed*
 *HEALTHINFO-HI26-0013-Copyright*
+
+# Chỉ công khai báo cáo tổng hợp, không đưa các gói chấm và khóa lên GitHub.
+/reports/*
+!/reports/index.html
+!/reports/preview.png
+!/reports/summary.csv
+!/reports/summary.tex
+**/private/key.json
+**/private/agreement.json
+R??-nhap*.json
+R??-diem*.json

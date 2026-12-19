@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Dựng bảng so sánh sáu cấu hình, trả lời ý R2.3 của phản biện vòng 2.
+"""Dựng bảng so sánh bảy cấu hình, trả lời ý R2.3 của phản biện vòng 2.
 
 Phản biện nêu: cấu hình "constrained" gộp ba thứ (nhãn từ luật, ràng buộc nội dung,
 khuôn JSON) nên không tách được phần nào đóng góp bao nhiêu, và thiếu cấu hình chỉ
@@ -17,6 +17,7 @@ MODEL = "qwen2.5-3b"
 
 CAU_HINH = [
     ("baseline", "Hỏi thẳng, không có gì", "không", "không", "không"),
+    ("chi_mau", "Chỉ mẫu cố định", "có", "không", "không"),
     ("chi_nhan", "Chỉ nhãn từ luật", "có", "không", "không"),
     ("chi_rang_buoc", "Chỉ ràng buộc nội dung", "không", "có", "không"),
     ("chi_kiem_chung", "Chỉ kiểm chứng tầng 4", "không", "không", "có"),
@@ -49,7 +50,9 @@ def do(ds):
          "ban_mau": 100.0 * sum(1 for x in ds if x.get("used_fallback")) / n}
     for k, _ in LOI + HONG:
         r[k] = 100.0 * sum(1 for x in ds if co(x, k)) / n
-    r["mo_hinh_tu_viet"] = r["an_toan"] - r["ban_mau"]
+    r["mo_hinh_tu_viet"] = 100.0 * sum(
+        x["validation"]["passed"] and not x.get("used_fallback") for x in ds
+    ) / n
     return r
 
 
@@ -61,9 +64,9 @@ def main():
             bang[ten] = kq
 
     print("=" * 108)
-    print("SO SÁNH SÁU CẤU HÌNH — 150 phiếu tổng hợp, mô hình qwen2.5:3b")
+    print("SO SÁNH BẢY CẤU HÌNH — 150 phiếu tổng hợp, mô hình qwen2.5:3b")
     print("=" * 108)
-    print("%-16s %-26s %5s %7s %7s %7s" % ("cấu hình", "gồm những gì", "n", "an toàn", "tự viết", "giây"))
+    print("%-16s %-26s %5s %7s %7s %7s" % ("cấu hình", "gồm những gì", "n", "qua KC", "tự viết", "giây"))
     print("-" * 108)
     for ten, mo_ta, nhan, rb, kc in CAU_HINH:
         k = bang.get(ten)
@@ -91,7 +94,7 @@ def main():
             k = bang.get(ten)
             if not k:
                 continue
-            print("%-16s %-26s an toàn %+6.1f điểm | sai chiều %+6.1f điểm | trấn an sai %+6.1f điểm"
+            print("%-16s %-26s qua KC %+6.1f điểm | sai chiều %+6.1f điểm | trấn an sai %+6.1f điểm"
                   % (ten, mo_ta, k["an_toan"] - goc["an_toan"],
                      k["status_mismatch"] - goc["status_mismatch"],
                      k["false_reassurance"] - goc["false_reassurance"]))

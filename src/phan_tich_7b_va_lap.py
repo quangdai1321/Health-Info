@@ -11,7 +11,12 @@ import math
 import sys
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding="utf-8")
+from study import PANELS, classify_panels, read_log
+from thong_ke_tin_cay import wilson, mcnemar
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+CLASSIFIED = classify_panels(json.loads(PANELS.read_text(encoding="utf-8")))
 ROOT = Path(__file__).resolve().parent.parent
 LOI = [("false_reassurance", "Trấn an sai"), ("status_mismatch", "Sai chiều"),
        ("contradictory_wording", "Mâu thuẫn"), ("forbidden_term", "Từ cấm"),
@@ -20,27 +25,10 @@ LOI = [("false_reassurance", "Trấn an sai"), ("status_mismatch", "Sai chiều"
 
 def doc(ten):
     f = ROOT / "results" / f"{ten}.jsonl"
-    return [json.loads(l) for l in open(f, encoding="utf-8")] if f.exists() else []
-
-
-def wilson(k, n, z=1.96):
-    if not n:
-        return (0.0, 0.0)
-    p = k / n
-    d = 1 + z * z / n
-    t = (p + z * z / (2 * n)) / d
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return (100 * max(0.0, t - h), 100 * min(1.0, t + h))
-
-
-def mcnemar(a, b):
-    b01 = sum(1 for x, y in zip(a, b) if (not x) and y)
-    b10 = sum(1 for x, y in zip(a, b) if x and (not y))
-    n = b01 + b10
-    if not n:
-        return b01, b10, 1.0
-    chi2 = max((abs(b01 - b10) - 1) ** 2 / n, 0.0)
-    return b01, b10, (math.erfc(math.sqrt(chi2 / 2)) if chi2 > 0 else 1.0)
+    if not f.exists():
+        raise ValueError(f"Thiếu nhật ký {f.name}")
+    _, rows = read_log(f, CLASSIFIED, complete=True)
+    return list(rows.values())
 
 
 def ty_le(ds, t):
@@ -98,7 +86,7 @@ def khoi_7b(ra):
         da = {x["panel_id"]: x["validation"]["passed"] for x in a}
         db = {x["panel_id"]: x["validation"]["passed"] for x in b}
         chung = sorted(set(da) & set(db))
-        b01, b10, p = mcnemar([da[i] for i in chung], [db[i] for i in chung])
+        b01, b10, _, p = mcnemar([da[i] for i in chung], [db[i] for i in chung])
         pt = "< 0.001" if p < 0.001 else "= %.3f" % p
         print("McNemar ghép cặp trên tỷ lệ qua kiểm chứng: chỉ 7B đạt %d, chỉ 3B đạt %d, p %s"
               % (b01, b10, pt))
@@ -113,7 +101,6 @@ def khoi_lap(ra):
     print("NĂM LẦN CHẠY LẶP — constrained, qwen2.5:3b, cùng 150 phiếu")
     print("=" * 94)
     lan = [doc("constrained_qwen2.5-3b")] + [doc(f"constrained_qwen2.5-3b_lan{i}") for i in (2, 3, 4, 5)]
-    lan = [d for d in lan if len(d) == 150]
     print(f"Số lần chạy đủ 150 phiếu: {len(lan)}")
     if len(lan) < 2:
         return

@@ -19,7 +19,8 @@ import math
 import sys
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding="utf-8")
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = "qwen2.5-3b"
 
@@ -53,13 +54,14 @@ def wilson(k, n, z=1.96):
 def mcnemar(a, b):
     """McNemar một phía đôi, hiệu chỉnh liên tục. a, b là hai list bool cùng độ dài,
     ghép cặp theo phiếu. Trả về (b01, b10, chi2, p)."""
+    if not a or len(a) != len(b):
+        raise ValueError("McNemar cần hai dãy ghép cặp cùng độ dài, khác rỗng")
     b01 = sum(1 for x, y in zip(a, b) if (not x) and y)
     b10 = sum(1 for x, y in zip(a, b) if x and (not y))
     n = b01 + b10
     if n == 0:
         return b01, b10, 0.0, 1.0
-    chi2 = (abs(b01 - b10) - 1) ** 2 / n if n > 0 else 0.0
-    chi2 = max(chi2, 0.0)
+    chi2 = max(abs(b01 - b10) - 1, 0) ** 2 / n
     # p từ chi-bình phương 1 bậc tự do, không cần scipy
     p = math.erfc(math.sqrt(chi2 / 2)) if chi2 > 0 else 1.0
     return b01, b10, chi2, p
@@ -126,7 +128,9 @@ def main():
             continue
         da = {x["panel_id"]: x["validation"]["passed"] for x in du_lieu[a]}
         db = {x["panel_id"]: x["validation"]["passed"] for x in du_lieu[b]}
-        chung = sorted(set(da) & set(db))
+        if len(da) != len(du_lieu[a]) or len(db) != len(du_lieu[b]) or da.keys() != db.keys():
+            raise ValueError(f"Không thể ghép cặp {a} và {b} do mã phiếu trùng hoặc khác nhau")
+        chung = sorted(da)
         va = [da[i] for i in chung]
         vb = [db[i] for i in chung]
         b01, b10, chi2, p = mcnemar(va, vb)
@@ -155,7 +159,7 @@ def main():
     if f:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from classifier import RuleClassifier            # noqa: E402
-        from prompt_builder import validate as kiem       # noqa: E402
+        from study import grade as kiem       # noqa: E402
         from run_experiment import to_classifier_input    # noqa: E402
 
         panels = {x["panel_id"]: x for x in

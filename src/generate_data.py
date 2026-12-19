@@ -171,9 +171,9 @@ if __name__ == "__main__":
     panels = generate()
     mismatch, unresolved = verify(panels)
 
-    # newline="\n": ghi LF trên mọi hệ điều hành, để chạy lại trên Windows
-    # cho ra file giống hệt từng byte thay vì đổi hết sang CRLF.
-    with open(OUT_PATH, "w", encoding="utf-8", newline="\n") as f:
+    # Giữ kiểu xuống dòng của bộ dữ liệu phân phối (CRLF hoặc LF).
+    newline = "\r\n" if OUT_PATH.exists() and b"\r\n" in OUT_PATH.read_bytes() else "\n"
+    with open(OUT_PATH, "w", encoding="utf-8", newline=newline) as f:
         f.write(json.dumps(panels, ensure_ascii=False, indent=2))
 
     print(f"Đã sinh {len(panels)} phiếu -> {OUT_PATH.name}")

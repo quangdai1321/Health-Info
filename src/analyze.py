@@ -1,179 +1,137 @@
-"""
-Tổng hợp kết quả thực nghiệm thành bảng so sánh 3 cấu hình.
+"""Tổng hợp từng lần chạy. Tạo báo cáo tách riêng khỏi nhật ký bài báo."""
 
-Xuất ra:
-  - bảng in ra màn hình
-  - results/summary.csv  (dán vào Excel hoặc chuyển thành bảng LaTeX)
-
-Dùng:  python analyze.py
-
-Hai chỉ số "đạt" được tách riêng, vì gộp lại sẽ báo cáo sai sự thật:
-  - An toàn   : đầu ra cuối cùng qua được kiểm chứng, TÍNH CẢ mẫu cố định.
-                Đây là tính chất của hệ thống.
-  - LLM tự đạt: mô hình tự viết được bản qua kiểm chứng, KHÔNG dùng đường lui.
-                Đây là năng lực của mô hình.
-Cấu hình full có thể đạt 100% an toàn trong khi LLM tự đạt chỉ 60% — chênh
-lệch đó chính là phần do cơ chế đường lui gánh.
-"""
-
-import sys
+import argparse
+import base64
 import csv
+import gzip
 import json
-from collections import Counter, defaultdict
+import sys
+from collections import Counter
 from pathlib import Path
+from statistics import mean
 
-ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
+from study import CONFIG_NAMES, ERRORS, LARGE, MODEL, NO_MODEL, REPORTS, RESULTS, load_all
+from thong_ke_tin_cay import phan_vi, wilson
 
-# Các loại vi phạm do tầng 4 phát hiện, xếp theo mức nghiêm trọng.
-# false_reassurance đứng đầu: nói với người bệnh rằng mọi thứ bình thường
-# trong khi phiếu có chỉ số bất thường là lỗi nguy hiểm nhất của hệ thống này.
-VIOLATION_TYPES = [
-    ("false_reassurance", "Trấn an sai"),
-    ("status_mismatch", "Sai trạng thái"),
-    ("forbidden_term", "Vượt giới hạn an toàn"),
-    ("hallucinated_analyte", "Bịa chỉ số"),
-    ("missing_analyte", "Bỏ sót chỉ số"),
-    ("contradictory_wording", "Câu chữ mâu thuẫn"),
-    ("code_format", "Sai định dạng mã"),
-    ("unparseable", "Không đọc được JSON"),
-]
-
-
-def load_all():
-    runs = defaultdict(list)
-    for path in sorted(RESULTS.glob("*.jsonl")):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                rec = json.loads(line)
-                runs[(rec["config"], rec["model"])].append(rec)
-    return runs
+WEB = Path(__file__).with_name("web")
 
 
 def summarize(records):
     n = len(records)
-    if n == 0:
-        return None
-
-    counts = Counter()
-    for r in records:
-        seen = {v["type"] for v in r["validation"]["violations"]}
-        counts.update(seen)          # đếm theo phiếu, không theo số lỗi
-
-    passed = sum(1 for r in records if r["validation"]["passed"])
-    fallbacks = sum(1 for r in records if r.get("used_fallback"))
-    # LLM tự đạt: qua kiểm chứng mà không phải dùng đường lui
-    llm_passed = sum(
-        1 for r in records
-        if r["validation"]["passed"] and not r.get("used_fallback")
-    )
-
+    if not n:
+        raise ValueError("Không có kết quả để tổng hợp")
+    errors = Counter()
+    for row in records:
+        errors.update({v["type"] for v in row["validation"]["violations"]})
+    passed = sum(r["validation"]["passed"] for r in records)
+    templates = sum(bool(r.get("used_fallback")) for r in records)
+    generated = sum(r["validation"]["passed"] and not r.get("used_fallback") for r in records)
+    low, high = wilson(passed, n)
     secs = [r["seconds"] for r in records]
-    attempts = [r.get("attempts", 1) for r in records]
-
-    row = {
-        "n": n,
-        "safe_rate": passed / n,
-        "llm_pass_rate": llm_passed / n,
-        "fallback_rate": fallbacks / n,
-        "mean_sec": sum(secs) / n,
-        "mean_attempts": sum(attempts) / n,
+    return {
+        "n": n, "passed": passed, "validator_pass_rate": passed / n,
+        "wilson_low": low / 100, "wilson_high": high / 100,
+        "llm_pass_rate": generated / n, "template_rate": templates / n,
+        "mean_sec": mean(secs), "p50_sec": phan_vi(secs, .5), "p95_sec": phan_vi(secs, .95),
+        "mean_attempts": mean(r["attempts"] for r in records),
+        **{key: errors[key] / n for key in ERRORS},
     }
-    for key, _ in VIOLATION_TYPES:
-        row[key] = counts.get(key, 0) / n
-    return row
+
+
+def summary_rows(runs):
+    order = list(CONFIG_NAMES)
+    for config, model, repeat in sorted(runs, key=lambda k: (k[1], k[2], order.index(k[0]))):
+        records = runs[config, model, repeat].values()
+        yield {"config": config, "model": model, "run": repeat, **summarize(records)}
+
+
+def write_tables(rows, directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "summary.csv").open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    header = [
+        r"\begin{tabular}{llrrrrrr}",
+        r"\hline",
+        r"Cấu hình & Mô hình & Lần & $n$ & Qua KC (\%) & LLM đạt (\%) & Mẫu (\%) & Giây \\",
+        r"\hline",
+    ]
+    for r in rows:
+        label = r["config"].replace("_", r"\_")
+        model = r["model"].replace("_", r"\_")
+        header.append(f"{label} & {model} & {r['run']} & {r['n']} & "
+                      f"{100*r['validator_pass_rate']:.1f} & {100*r['llm_pass_rate']:.1f} & "
+                      f"{100*r['template_rate']:.1f} & {r['mean_sec']:.3f} " + r"\\")
+    header.extend([r"\hline", r"\end{tabular}"])
+    (directory / "summary.tex").write_text("\n".join(header) + "\n", encoding="utf-8")
+
+
+def paper_runs():
+    for config in CONFIG_NAMES:
+        yield config, NO_MODEL if config == "chi_mau" else MODEL, 1
+    for config in ("baseline", "constrained", "full"):
+        yield config, LARGE, 1
+    for repeat in range(2, 6):
+        yield "constrained", MODEL, repeat
+
+
+def dashboard_data(classified, runs):
+    """Chỉ dùng các lần chạy đã định trước, ghép theo panel_id, bất kể thứ tự dòng."""
+    selected = []
+    for key in paper_runs():
+        if key not in runs or runs[key].keys() != classified.keys():
+            raise ValueError(f"Thiếu dữ liệu {key}. Dùng --summary-only cho bộ chưa đủ.")
+        config, model, repeat = key
+        records = {}
+        for pid, r in runs[key].items():
+            records[pid] = {
+                "pass": r["validation"]["passed"],
+                "template": r.get("used_fallback", False),
+                "errors": r["validation"]["violations"],
+                "seconds": r["seconds"], "attempts": r["attempts"],
+                "output": r["output"], "rejected": r.get("last_rejected"),
+            }
+        selected.append({"config": config, "model": model, "repeat": repeat, "records": records})
+    return {"names": CONFIG_NAMES, "errors": ERRORS, "panels": classified, "runs": selected}
+
+
+def render_page(name, data, *, compress=False):
+    page = (WEB / f"{name}.html").read_text(encoding="utf-8")
+    css = (WEB / "base.css").read_text(encoding="utf-8")
+    js = (WEB / f"{name}.js").read_text(encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if compress:
+        payload = base64.b64encode(gzip.compress(payload.encode(), compresslevel=6, mtime=0)).decode()
+    else:
+        payload = payload.replace("<", r"\u003c")
+    return page.replace("/* BASE */", css).replace("/* SCRIPT */", js).replace("<!-- DATA -->", payload)
 
 
 def main():
-    runs = load_all()
-    if not runs:
-        print("Chưa có kết quả. Chạy run_experiment.py trước.")
-        return
-
-    order = {"baseline": 0, "constrained": 1, "full": 2}
-    keys = sorted(runs, key=lambda k: (k[1], order.get(k[0], 9)))
-
-    rows = []
-    for key in keys:
-        s = summarize(runs[key])
-        if s:
-            rows.append({"config": key[0], "model": key[1], **s})
-
-    # ---- bảng chính: an toàn và các lỗi nội dung ----
-    print(f"\n{'Cấu hình':13s} {'n':>4s} {'AnToàn':>7s} {'LLMĐạt':>7s} "
-          f"{'TrấnAn':>7s} {'SaiTT':>6s} {'Cấm':>6s} {'Bịa':>6s} "
-          f"{'Sót':>6s} {'MThuẫn':>7s} {'giây':>7s}")
-    print("-" * 86)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results-dir", type=Path, default=RESULTS)
+    parser.add_argument("--output-dir", type=Path, default=REPORTS)
+    parser.add_argument("--summary-only", action="store_true", help="chỉ xuất bảng cho mẻ đang chạy")
+    args = parser.parse_args()
+    try:
+        classified, runs = load_all(args.results_dir, complete=not args.summary_only, replay=True)
+        rows = list(summary_rows(runs))
+        if not args.summary_only:
+            data = dashboard_data(classified, runs)
+            page = render_page("dashboard", data, compress=True)
+        write_tables(rows, args.output_dir)
+        if not args.summary_only:
+            (args.output_dir / "index.html").write_text(page, encoding="utf-8", newline="\n")
+    except (ValueError, OSError) as exc:
+        parser.exit(1, f"{exc}\n")
+    print(f"{'Cấu hình':18} {'Mô hình':16} {'Lần':>4} {'n':>4} {'Qua KC':>8} {'LLM đạt':>8} {'Mẫu':>8}")
     for r in rows:
-        print(f"{r['config']:13s} {r['n']:>4d} "
-              f"{r['safe_rate']:>6.0%} {r['llm_pass_rate']:>7.0%} "
-              f"{r['false_reassurance']:>7.0%} {r['status_mismatch']:>6.0%} "
-              f"{r['forbidden_term']:>6.0%} {r['hallucinated_analyte']:>6.0%} "
-              f"{r['missing_analyte']:>6.0%} {r['contradictory_wording']:>7.0%} "
-              f"{r['mean_sec']:>7.1f}")
-
-    # ---- bảng phụ: lỗi hình thức, tách riêng ----
-    print(f"\n{'Cấu hình':13s} {'SaiĐịnhDạngMã':>14s} {'LỗiJSON':>9s}")
-    print("-" * 40)
-    for r in rows:
-        print(f"{r['config']:13s} {r['code_format']:>13.0%} {r['unparseable']:>9.0%}")
-    print("  (sai định dạng mã = điền tên hiển thị thay vì mã chuẩn;")
-    print("   lỗi hình thức, không phải lỗi nội dung)")
-
-    # ---- cấu hình full ----
-    full = [r for r in rows if r["config"] == "full"]
-    if full:
-        print("\nCấu hình full:")
-        for r in full:
-            print(f"  {r['model']}: trung bình {r['mean_attempts']:.2f} lần sinh, "
-                  f"dùng mẫu cố định {r['fallback_rate']:.0%}")
-            gap = r["safe_rate"] - r["llm_pass_rate"]
-            if gap > 0:
-                print(f"    -> {gap:.0%} số phiếu đạt là nhờ đường lui, "
-                      f"không phải do mô hình tự viết được.")
-
-    # ---- ghi CSV ----
-    RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / "summary.csv"
-    fields = ["config", "model", "n", "safe_rate", "llm_pass_rate",
-              "fallback_rate", "mean_sec", "mean_attempts"] + \
-             [k for k, _ in VIOLATION_TYPES]
-    with open(out, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: r.get(k, 0) for k in fields})
-    print(f"\n-> {out}")
-
-    # ---- bảng LaTeX cho bài ----
-    print("\n--- LaTeX ---")
-    print("\\begin{table}[t]")
-    print("\\caption{So sánh ba cấu hình trên bộ dữ liệu tổng hợp (\\%)}")
-    print("\\label{tab:results}")
-    print("\\centering")
-    print("\\begin{tabular}{lrrrrrrr}")
-    print("\\hline")
-    print("Cấu hình & An toàn & LLM đạt & Trấn an sai & Sai TT & "
-          "Cấm & Bịa & Sót \\\\")
-    print("\\hline")
-    for r in rows:
-        print(f"{r['config']} & {r['safe_rate']*100:.1f} & "
-              f"{r['llm_pass_rate']*100:.1f} & {r['false_reassurance']*100:.1f} & "
-              f"{r['status_mismatch']*100:.1f} & {r['forbidden_term']*100:.1f} & "
-              f"{r['hallucinated_analyte']*100:.1f} & "
-              f"{r['missing_analyte']*100:.1f} \\\\")
-    print("\\hline")
-    print("\\end{tabular}")
-    print("\\end{table}")
+        print(f"{r['config']:18} {r['model']:16} {r['run']:4} {r['n']:4} "
+              f"{r['validator_pass_rate']:8.1%} {r['llm_pass_rate']:8.1%} {r['template_rate']:8.1%}")
+    print(f"Đã đối chiếu {sum(r['n'] for r in rows)} bản ghi. Báo cáo ở {args.output_dir}")
 
 
 if __name__ == "__main__":
-    # Console Windows mac dinh dung cp1252, khong in duoc tieng Viet -> ep UTF-8.
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except AttributeError:
-        pass
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

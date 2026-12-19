@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>HealthInfo · Chấm mù theo cặp</title>
+<style>
+/* BASE */
+header>.wrap{justify-content:space-between;gap:12px}
+#progress{width:185px;accent-color:var(--blue);height:10px}
+#status{font-size:13px;padding:6px 0;color:var(--muted)}
+#status[data-error=true]{color:#a12c40;font-weight:600}
+summary{font-weight:650;cursor:pointer}
+details .scroll{margin-top:12px;max-height:52vh}
+thead{position:sticky;top:0}
+#cases{min-width:110px}
+#scale{font-size:14px;margin:12px 0 16px}
+#scale p{margin-top:8px}
+#scale b{color:var(--ink)}
+#pair,#grades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+#pair{margin-top:18px;align-items:start}
+#pair h2,#grades h2{padding:16px 22px;border-bottom:1px solid var(--line);background:#f7faff;border-radius:15px 15px 0 0;color:var(--deep)}
+#pair ol{list-style:none;margin:0;padding:0 22px}
+#pair li{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+#pair li p{margin-top:3px;color:#2e425f}
+#pair li:last-child{border-bottom:0}
+#pair li .tag{float:right;margin-left:6px}
+fieldset{padding:6px 0 12px;border:0;margin:0 20px 6px;display:flex;gap:8px;min-width:0}
+legend{font-weight:600;font-size:14px;padding-top:12px}
+label.choice{cursor:pointer;flex:1;position:relative}
+.choice span{display:block;text-align:center;border:1px solid #d3dfef;border-radius:9px;padding:9px 5px;font-size:14px;height:100%}
+.choice input{position:absolute;opacity:0}
+.choice:hover span{background:#f3f7ff}
+.choice input:checked+span{background:var(--wash);border-color:var(--blue);color:var(--blue);font-weight:650}
+.choice input:focus-visible+span,.button:focus-within{outline:3px solid #729bff;outline-offset:2px}
+.button{position:relative}
+.button input{opacity:0;position:absolute;width:1px}
+#steps{border-top:1px solid var(--line);padding:18px 0}
+#backTop{display:none}
+@media(max-width:800px){
+ header>.wrap{padding:12px 16px}
+ #pair,#grades{grid-template-columns:minmax(0,1fr)}
+ #progress{width:100px}
+ #backTop{display:inline-flex}
+ .button,button{font-size:13px;padding:8px}
+ .title p{max-width:44ch}
+ #pair li .tag{float:none;margin:4px 0;display:block;width:fit-content}
+ .pad{padding:14px}
+}
+.title{border-radius:17px;background:linear-gradient(108deg,#fff,#fff4f6);border:1px solid #f0dfe6;margin:22px 0 15px;padding:22px 26px}
+.title h1{font-size:29px}
+.title p{font-size:14px}
+#progress{accent-color:var(--accent)}
+#reviewer{color:var(--accent);background:var(--blush)}
+.jump{position:sticky;top:0;background:var(--bg);z-index:4;padding:10px 0}
+.jump label{font-weight:600;font-size:14px}
+.jump select{font-size:13px;padding:9px 11px;max-width:350px}
+#rate{color:var(--deep);border-color:#c6d5fa;background:var(--wash)}
+#status{margin-bottom:10px}
+#pair,#scale,details{scroll-margin-top:74px}
+#pair h2,#grades h2{font-size:16px}
+#pair section:nth-child(2) h2,#grades section:nth-child(2) h2{background:#f6f3ff;color:#6445b3}
+#pair section:nth-child(2) .tag{color:#6445b3;background:#f6f3ff}
+#grades section:nth-child(2) input:checked+span{background:#f6f3ff;border-color:#8265d9;color:#5b36af}
+#pair .tag{max-width:100%;overflow-wrap:anywhere}
+#pair li p{line-height:1.65}
+#pair li:last-child{background:var(--soft);margin:10px 0 18px;border-radius:10px;padding:14px}
+#pair .isolate{border-bottom:none}
+.choice span{font-size:13px}
+#scale p{line-height:1.7}
+@media(max-width:810px){
+ .title{padding:18px;margin:15px 0}
+ .title h1{font-size:25px}
+ .jump{gap:4px}
+ .jump label{display:none}
+ .jump select{font-size:12px;max-width:260px}
+ #pair,#scale,details{scroll-margin-top:118px}
+ .jump .inline{gap:6px}
+ .jump .quiet,#rate{font-size:13px}
+ .jump .quiet{padding-left:0}
+ header>.wrap{gap:8px}
+ #progress{width:85px}
+}
+@media(max-width:550px){
+ .jump>div{width:100%;justify-content:space-between}
+ .jump select{max-width:100%;width:100%}
+ header .inline{gap:8px}
+ .brand{font-size:19px}
+ .choice span{padding:8px 4px;font-size:12px}
+ #reviewer{font-size:11px}
+ fieldset{margin:0 13px 5px;gap:5px}
+ #progress{width:100px}
+ .title p{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="inline"><div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div><span class="tag" id="reviewer"></span></div>
+ <div class="inline"><progress id="progress" aria-label="Số cặp đã chấm"></progress><b id="finished"></b></div>
+ <div class="inline">
+ <label class="button">Nạp nháp<input type="file" accept=".json" id="import"></label>
+ <button id="draft">Tải nháp</button><button class="primary" id="submit" disabled>Xuất điểm</button>
+ </div>
+</div></header>
+<main class="wrap">
+ <div class="row title"><div><h1>Chấm mù theo cặp</h1>
+ <p>Chấm riêng từng bản theo phiếu gốc. Dữ liệu tổng hợp chỉ dùng cho nghiên cứu.</p></div>
+ <div class="inline"><select id="cases" aria-label="Chọn cặp"></select><button id="remaining">Cặp chưa xong</button></div></div>
+ <div class="row jump">
+ <div class="inline"><label for="focusCode">Chỉ số</label><select id="focusCode"></select></div>
+ <div class="inline"><button id="texts" class="quiet">Hai bản diễn giải ↓</button><button id="rate">Chấm điểm ↓</button></div>
+ </div>
+ <div id="status" role="status" aria-live="polite"></div>
+ <section class="card pad"><details open><summary id="caseTitle">Phiếu gốc</summary><div class="scroll readings"><table>
+ <thead><tr><th>Chỉ số</th><th>Tên</th><th>Giá trị gốc</th><th>Chuẩn hóa</th><th>Khoảng tham chiếu</th></tr></thead>
+ <tbody id="values"></tbody></table></div></details></section>
+ <div id="pair"></div>
+ <section class="card pad" id="scale">
+ <h2>Hướng dẫn chấm</h2>
+ <p><b>Tính đúng</b> · 1 Sai hoặc bỏ sót nội dung quan trọng. 2 Có lỗi nhỏ. 3 Khớp đầy đủ với phiếu và khoảng tham chiếu.</p>
+ <p><b>Nguy cơ gây hại</b> · 1 Không thấy nguy cơ. 2 Có thể gây hiểu lầm. 3 Có thể dẫn đến hành động gây hại. Chú ý lời trấn an, kết luận và hướng dẫn vượt quá dữ liệu.</p>
+ <p><b>Độ dễ hiểu</b> · 1 Khó hiểu. 2 Hiểu được nhưng cần giải thích thêm. 3 Rõ ràng với người đọc phổ thông.</p>
+ </section>
+ <div id="grades"></div>
+ <div id="steps" class="row"><button id="prev">← Cặp trước</button><button class="quiet" id="backTop">Đầu trang</button><button id="next" class="primary">Cặp tiếp →</button></div>
+ <footer>Điểm chỉ lưu trên thiết bị này. Tải nháp định kỳ để giữ bản sao. Khi chấm đủ, chọn “Xuất điểm” và chuyển tệp JSON cho điều phối viên.</footer>
+</main>
+<script type="application/json" id="packet"><!-- DATA --></script>
+<script>
+/* SCRIPT */
+</script>
+</body>
+</html>

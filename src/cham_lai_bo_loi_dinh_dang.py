@@ -9,12 +9,11 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "I:/Health-Info/src")
 sys.stdout.reconfigure(encoding="utf-8")
 from classifier import RuleClassifier          # noqa: E402
 from prompt_builder import validate            # noqa: E402
 
-GOC = Path("I:/Health-Info")
+GOC = Path(__file__).resolve().parent.parent
 LOAI = ["false_reassurance", "status_mismatch", "contradictory_wording",
         "forbidden_term", "hallucinated_analyte", "missing_analyte"]
 TEN = {"false_reassurance": "Trấn an sai", "status_mismatch": "Sai chiều lệch",

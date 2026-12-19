@@ -11,7 +11,6 @@ import sys
 import zipfile
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent.parent
 RA = ROOT / "Tai lieu" / "HEALTHINFO-IV_Supplementary_Code-Data_camera-ready.zip"
 GOC = "Rule-Constrained-LLM-Blood-Test"
@@ -34,6 +33,15 @@ FILE = [
     "src/prompt_builder.py",
     "src/run_experiment.py",
     "src/analyze.py",
+    "src/study.py",
+    "src/review.py",
+    "src/web/base.css",
+    "src/web/dashboard.html",
+    "src/web/dashboard.js",
+    "src/web/review.html",
+    "src/web/review.js",
+    "src/dong_goi_nop_kem.py",
+    "src/dong_goi_bao_cao.py",
     "src/chay_chi_mau.py",
     "src/cham_lai_bo_loi_dinh_dang.py",
     "src/thu_nghiem_don_vi.py",
@@ -47,6 +55,8 @@ FILE = [
     "tests/test_classifier.py",
     "tests/test_nguon_khoang_tham_chieu.py",
     "tests/test_tu_cam_nguon.py",
+    "tests/test_review.py",
+    "tests/test_study.py",
     # kết quả phân tích
     "results/summary.csv",
     "results/bang_ablation.json",
@@ -65,11 +75,14 @@ FILE = [
     "results/constrained_qwen2.5-3b_lan5.jsonl",
     # phụ lục bài dẫn chiếu
     "docs/phu_luc_bo_sung.md",
+    "docs/cham_mu.md",
+    "reports/preview.png",
 ] + [f"results/{c}_qwen2.5-3b.jsonl" for c in CAU_HINH]
 
 
 def main():
-    thieu = [f for f in FILE if not (ROOT / f).exists()]
+    files = FILE + ["reports/index.html", "reports/summary.csv", "reports/summary.tex"]
+    thieu = [f for f in files if not (ROOT / f).exists()]
     if thieu:
         print("DỪNG, thiếu file:")
         for f in thieu:
@@ -78,14 +91,15 @@ def main():
 
     RA.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(RA, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in FILE:
+        for f in files:
             z.write(ROOT / f, f"{GOC}/{f}")
 
-    tong = sum((ROOT / f).stat().st_size for f in FILE)
-    print(f"{len(FILE)} file, {tong/1e6:.1f} MB thô, gói {RA.stat().st_size/1e6:.1f} MB")
+    tong = sum((ROOT / f).stat().st_size for f in files)
+    print(f"{len(files)} file, {tong/1e6:.1f} MB thô, gói {RA.stat().st_size/1e6:.1f} MB")
     print("Đã ghi:", RA)
     return 0
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
