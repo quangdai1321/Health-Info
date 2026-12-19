@@ -75,6 +75,23 @@
         </div>
       </div>
       <div id="stats" role="status"></div>
+      <div class="player" id="player" role="group" aria-label="Tóm tắt bằng giọng Việt">
+        <button id="listen" aria-label="Nghe tóm tắt"><i data-icon="play"></i></button>
+        <div class="listening">
+          <strong id="now">Nghe tóm tắt</strong>
+          <small id="caption" role="status">Giọng Việt · Phát tại máy</small>
+        </div>
+        <div class="signal" id="signal" aria-hidden="true"></div>
+        <span id="elapsed" hidden></span>
+        <button id="halt" class="icon" aria-label="Dừng nghe" title="Dừng nghe" hidden><i data-icon="stop"></i></button>
+        <select id="quickRate" aria-label="Tốc độ tóm tắt" title="Tốc độ đọc">
+          <option value="0.8">0,8×</option><option value="0.9">0,9×</option>
+            <option value="1" selected>1×</option><option value="1.1">1,1×</option>
+            <option value="1.2">1,2×</option><option value="1.35">1,35×</option><option value="1.5">1,5×</option>
+        </select>
+        <button id="tune" class="icon" title="Cài đặt giọng đọc" aria-label="Cài đặt giọng đọc"><i data-icon="adjust"></i></button>
+        <div class="timebar" aria-hidden="true"><div id="progress"></div></div>
+      </div>
       <div id="rejected"></div>
       <div id="docphieu"></div>
       <p class="research">Phân loại theo quy tắc nghiên cứu, không dùng để chẩn đoán.</p>
@@ -84,17 +101,19 @@
   <div class="outputs">
     <section class="card result" id="rawPanel" hidden>
       <h2><i data-icon="stars"></i>Hỏi thẳng AI</h2>
-      <p>Phản hồi gốc của mô hình, chưa qua kiểm tra. Chỉ dùng để so sánh.</p>
+      <p>Phản hồi gốc từ <b id="rawModel"></b>, chưa qua kiểm tra. Chỉ dùng để so sánh.</p>
       <div class="kq" id="raw" role="status"></div>
     </section>
     <section class="card result" id="systemPanel" hidden>
       <h2><i data-icon="layers"></i>Hệ thống 4 tầng</h2>
-      <p>Đọc phiếu, xếp mức theo luật, viết lời giải thích và kiểm tra nội dung.</p>
+      <p>Đọc phiếu, xếp mức theo luật, gọi <b id="systemModel"></b> và kiểm tra nội dung.</p>
       <div class="kq" id="he" role="status"></div>
       <div id="baocao"></div>
       <div class="hangnut" id="hangDoc" hidden>
-        <button class="primary" id="btDoc"><i data-icon="sound"></i>Đọc kết quả</button>
+        <button class="primary" id="btDoc"><i data-icon="sound"></i>Đọc lời giải thích</button>
         <button id="btDung">Dừng đọc</button>
+        <button id="openVoices"><i data-icon="adjust"></i>Chọn giọng</button>
+        <span id="readMode" class="tt"></span>
         <span class="tt" id="ttDoc" role="status"></span>
       </div>
       <div id="khungHoi" hidden>
@@ -121,28 +140,33 @@
     <h2 id="optionsTitle"><i data-icon="settings"></i>Cài đặt và cách chạy</h2>
     <button class="icon" id="close" aria-label="Đóng cài đặt"><i data-icon="close"></i></button>
   </div>
-  <p>Bảng chỉ số chạy ngay trong trình duyệt. Hai nút AI gửi dữ liệu đến địa chỉ Ollama bạn chọn. Nếu dùng đường hầm, dữ liệu sẽ đi qua dịch vụ trung gian.</p>
-  <div class="caidat model-settings">
-    <div><label for="url">Địa chỉ Ollama</label><input id="url" value="http://localhost:11434"></div>
-    <div><label for="model">Mô hình</label><input id="model" value="qwen2.5:3b" spellcheck="false"></div>
-    <div><label for="solan">Số lần thử tối đa</label><input id="solan" type="number" min="1" max="5" value="2"></div>
+  <div class="segmented prefs" role="group" aria-label="Nhóm cài đặt">
+    <button id="voiceTab" aria-pressed="true" aria-controls="voicePage"><i data-icon="sound"></i>Giọng đọc</button>
+    <button id="modelTab" aria-pressed="false" aria-controls="modelPage"><i data-icon="cpu"></i>Mô hình AI</button>
   </div>
-  <div class="caidat">
-    <div><label for="giong">Giọng đọc kết quả</label>
-      <select id="giong">
-        <option value="trinhduyet">Giọng của trình duyệt</option>
-        <option value="gemini">Gemini Live — giọng người Việt, gửi chữ lên Google</option>
-      </select></div>
-    <div><label for="khoaGemini">Khóa API Gemini</label><input id="khoaGemini" autocomplete="off" type="password" placeholder="chỉ cần khi chọn giọng Gemini">
-      <div class="nho" id="ghiChuKhoa"></div></div>
-    <div><label for="tocDo">Tốc độ đọc</label>
-      <select id="tocDo">
-        <option value="1">Chậm, 1,0 lần</option>
-        <option value="1.2">Hơi chậm, 1,2 lần</option>
-        <option value="1.35" selected>Như người nói chuyện, 1,35 lần</option>
-        <option value="1.5">Nhanh, 1,5 lần</option>
-      </select></div>
-    <div><label for="giongGemini">Tên giọng Gemini</label>
+  <section id="voicePage">
+    <h3>Tóm tắt nhanh</h3>
+    <p>Giọng nữ Piper đọc các nhóm chỉ số cao và thấp theo bảng. Âm thanh được ghép tại máy, không cần Ollama.</p>
+    <div class="voiceTest">
+      <button id="samplePiper"><i data-icon="play"></i>Nghe thử Piper</button>
+      <label for="tocDo">Tốc độ đọc</label>
+      <select id="tocDo"><option value="0.8">0,8×</option><option value="0.9">0,9×</option>
+            <option value="1" selected>1×</option><option value="1.1">1,1×</option>
+            <option value="1.2">1,2×</option><option value="1.35">1,35×</option><option value="1.5">1,5×</option></select>
+    </div>
+    <h3>Lời giải thích và hỏi đáp</h3>
+    <p>Chọn giọng đọc văn bản sau khi chạy hệ thống 4 tầng.</p>
+    <div class="caidat">
+      <div><label for="giong">Nguồn giọng đọc</label>
+        <select id="giong">
+          <option value="trinhduyet">Giọng của trình duyệt</option>
+          <option value="gemini">Gemini Live · Google</option>
+        </select>
+      </div>
+      <div id="deviceVoice"><label for="localVoice">Giọng tiếng Việt</label>
+        <select id="localVoice"></select>
+      </div>
+      <div id="geminiVoice" hidden><label for="giongGemini">Tên giọng Gemini</label>
       <select id="giongGemini">
         <option value="vi-vn-csagent-3">Nữ 39 tuổi, nhẹ nhàng, dễ chịu</option>
         <option value="vi-vn-assistant-4">Nữ 34 tuổi, ấm áp, giọng trầm</option>
@@ -154,15 +178,51 @@
         <option value="vi-vn-advisor-2">Nam 33 tuổi, điềm đạm</option>
         <option value="vi-vn-tutor-2">Nam 62 tuổi, chậm rãi</option>
       </select></div>
+      <div id="geminiKey" hidden><label for="khoaGemini">Khóa API Gemini</label>
+        <input id="khoaGemini" autocomplete="off" type="password" placeholder="Nhập khóa cho phiên này">
+        <div class="nho" id="ghiChuKhoa"></div>
+      </div>
+    </div>
+    <p id="voiceHint"></p>
+    <div class="hangnut">
+      <button id="sampleVoice"><i data-icon="sound"></i>Nghe thử giọng</button>
+      <button id="stopTest" hidden>Dừng</button>
+      <span class="tt" id="testStatus" role="status"></span>
+    </div>
+  </section>
+  <section id="modelPage" hidden>
+  <h3>Chọn mô hình Ollama</h3>
+  <div class="presets" role="group" aria-label="Mô hình gợi ý">
+    <button data-model="qwen2.5:0.5b">Qwen 2.5 · 0.5B<small>398 MB</small></button>
+    <button data-model="gemma3:1b">Gemma 3 · 1B<small>806 MB</small></button>
+    <button data-model="qwen2.5:1.5b">Qwen 2.5 · 1.5B<small>986 MB</small></button>
+    <button data-model="qwen2.5:3b">Qwen 2.5 · 3B<small>1,9 GB · Mặc định</small></button>
   </div>
-
-  <p class="nho">Giọng Gemini gửi văn bản đến Google. Khóa được lưu trong trình duyệt này. Tính năng nghe và đọc của trình duyệt có thể dùng dịch vụ trực tuyến.</p>
+  <p>Dung lượng tải tham khảo. Ba bản nhỏ đang thử nghiệm. Cần cài mô hình trên máy chủ trước khi dùng.</p>
+  <p>Bảng chỉ số chạy ngay trong trình duyệt. Hai nút AI gửi dữ liệu đến địa chỉ Ollama bạn chọn. Nếu dùng đường hầm, dữ liệu sẽ đi qua dịch vụ trung gian.</p>
+  <div class="caidat model-settings">
+    <div><label for="url">Địa chỉ Ollama</label><input id="url" value="http://localhost:11434"></div>
+    <div><label for="model">Mô hình</label><input id="model" value="qwen2.5:3b" spellcheck="false"></div>
+    <div><label for="solan">Số lần thử tối đa</label><input id="solan" type="number" min="1" max="5" value="2"></div>
+  </div>
+  <div class="hangnut">
+    <button id="scanModels"><i data-icon="cpu"></i>Tìm mô hình đã cài</button>
+    <button id="benchmark"><i data-icon="clock"></i>Đo tốc độ</button>
+    <select id="installed" aria-label="Mô hình trên máy chủ" hidden></select>
+    <span class="tt" id="modelStatus" role="status"></span>
+  </div>
+  <p>Đo một lần với 3 chỉ số giả lập gửi tới máy chủ trên. Thời gian có thể gồm cả lúc nạp mô hình.</p>
+  <div id="timings" role="status"></div>
+  <details class="setup">
+    <summary>Thiết lập kết nối Ollama</summary>
   <div class="hangnut">
     <button id="btThang">Gọi thẳng cổng 11434</button>
     <button id="btCauNoi">Dùng cầu nối cổng 11435</button>
     <button id="btDan">Dán địa chỉ đường hầm</button>
   </div>
   <p>Để dùng AI, khởi động Ollama và tải mô hình đã chọn. Nếu trình duyệt chặn kết nối từ Vercel, thử chạy <code>python cau_noi.py</code> trong thư mục <code>demo</code> rồi chọn cổng 11435.</p>
+  </details>
+  </section>
   <div class="row"><span role="status" id="configStatus"></span><button class="primary" id="done">Xong</button></div>
 </dialog>
 
@@ -170,6 +230,7 @@
 <script src="pipeline.js"></script>
 <script src="giong_doc.js"></script>
 <script src="hoi_dap.js"></script>
+<script src="player.js"></script>
 <script src="demo.js"></script>
 </body>
 </html>

@@ -1,5 +1,9 @@
 "use strict";
 const icons = {
+ play:'<path d="M7 4.8a.8.8 0 0 1 1.2-.7l12 7.2a.8.8 0 0 1 0 1.4l-12 7.2A.8.8 0 0 1 7 19.2Z" fill="currentColor" stroke="none"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ adjust:'<path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.3 1.3m11.4 11.4L19 19M19 5l-1.3 1.3M6.3 17.7 5 19"/>',
  moon:'<path d="M20.9 14.3A9 9 0 0 1 9.7 3.1a9.1 9.1 0 1 0 11.2 11.2Z"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3h.01"/>',
@@ -63,17 +67,149 @@ $("theme").onclick = () => {
   theme(dark);
   try { localStorage.setItem("HI26.theme", dark ? "dark" : "light"); } catch {}
 };
-$("settings").onclick = () => {
-  $("configStatus").textContent = "";
+function saveSetting(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+function readSetting(key) {
+  try { return localStorage.getItem(key) || ""; } catch { return ""; }
+}
+
+function choosePage(page) {
+  dungDoc();
+  for (const name of ["voice", "model"]) {
+    $(name + "Page").hidden = page !== name;
+    $(name + "Tab").setAttribute("aria-pressed", page === name);
+  }
+  if (page === "voice") cancelTest();
+  $("configStatus").textContent = $("testStatus").textContent = "";
+}
+
+$("voiceTab").onclick = () => choosePage("voice");
+$("modelTab").onclick = () => choosePage("model");
+$("settings").onclick = $("tune").onclick = $("openVoices").onclick = () => {
+  choosePage("voice");
   $("options").showModal();
+  $("options").scrollTop = 0;
 };
 $("close").onclick = $("done").onclick = () => $("options").close();
 
-// nho dia chi da nhap, de sau khi tai lai trang khong phai go lai
-try { const luu = localStorage.getItem("dia_chi_ollama"); if (luu) $("url").value = luu; } catch (e) {}
-$("url").addEventListener("change", () => {
-  try { localStorage.setItem("dia_chi_ollama", $("url").value.trim()); } catch (e) {}
-});
+let scan, speedTest;
+function clearModels() {
+  cancelTest();
+  scan?.abort();
+  scan = null;
+  $("scanModels").disabled = false;
+  $("installed").hidden = true;
+  $("installed").replaceChildren();
+  $("modelStatus").textContent = "";
+}
+function setModel(name) {
+  if (speedTest) cancelTest();
+  if ($("model").value !== name) $("model").value = name;
+  document.querySelectorAll("[data-model]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.model === name);
+  });
+  $("installed").value = [...$("installed").options].some(o => o.value === name) ? name : "";
+  saveSetting("HI26.model", name);
+}
+for (const button of document.querySelectorAll("[data-model]")) {
+  button.onclick = () => setModel(button.dataset.model);
+}
+$("model").oninput = () => setModel($("model").value);
+$("installed").onchange = () => { if ($("installed").value) setModel($("installed").value); };
+setModel(readSetting("HI26.model") || $("model").defaultValue);
+
+$("url").value = readSetting("dia_chi_ollama") || $("url").defaultValue;
+$("url").oninput = () => { $("timings").replaceChildren(); clearModels(); };
+$("url").onchange = () => {
+  $("timings").replaceChildren();
+  clearModels();
+  saveSetting("dia_chi_ollama", $("url").value.trim());
+};
+$("scanModels").onclick = async () => {
+  clearModels();
+  const request = scan = new AbortController();
+  const timer = setTimeout(() => request.abort(), 6000);
+  $("scanModels").disabled = true;
+  $("modelStatus").textContent = "Đang hỏi máy chủ Ollama…";
+  try {
+    const base = new URL($("url").value.trim());
+    if (!["http:", "https:"].includes(base.protocol)) throw new Error();
+    base.pathname = base.pathname.replace(/\/+$/, "") + "/api/tags";
+    const response = await fetch(base, {signal: request.signal, credentials: "omit", cache: "no-store"});
+    if (!response.ok) throw new Error();
+    const { models } = await response.json();
+    if (request !== scan) return;
+    const list = models.filter(m => m && typeof m.name === "string" && m.name.trim());
+    list.sort((a, b) => (a.size || 0) - (b.size || 0));
+    $("installed").add(new Option("Chọn mô hình đã cài", ""));
+    for (const m of list) {
+      const size = m.size > 0 ? " · " + Math.round(m.size / 1e6) + " MB" : "";
+      $("installed").add(new Option(m.name + size, m.name));
+    }
+    $("installed").hidden = !list.length;
+    $("installed").value = list.some(m => m.name === $("model").value) ? $("model").value : "";
+    $("modelStatus").textContent = list.length
+      ? "Đã tìm thấy " + list.length + " mô hình, xếp theo dung lượng." : "Máy chủ chưa cài mô hình.";
+  } catch {
+    if (request === scan) $("modelStatus").textContent = "Chưa lấy được danh sách. Kiểm tra kết nối Ollama hoặc nhập tên thủ công.";
+  } finally {
+    clearTimeout(timer);
+    if (request === scan) $("scanModels").disabled = false;
+  }
+};
+
+// Luôn dùng phiếu mẫu cố định, không đọc ô nhập của người dùng.
+function cancelTest() {
+  if (!speedTest) return;
+  speedTest.controller.abort();
+  speedTest.status.textContent = "Đã hủy";
+  speedTest = null;
+  $("benchmark").innerHTML = icon("clock") + "Đo tốc độ";
+}
+$("benchmark").onclick = async () => {
+  if (speedTest) return cancelTest();
+  const model = $("model").value.trim();
+  const url = $("url").value.trim();
+  if (!model || !/^https?:\/\//i.test(url)) {
+    $("modelStatus").textContent = "Kiểm tra địa chỉ và tên mô hình.";
+    return;
+  }
+  const row = document.createElement("div");
+  const label = document.createElement("b");
+  const status = document.createElement("span");
+  label.textContent = model;
+  status.textContent = "Đang thử với phiếu giả lập…";
+  row.append(label, status);
+  $("timings").prepend(row);
+  if ($("timings").children.length > 5) $("timings").lastElementChild.remove();
+  $("benchmark").textContent = "Dừng đo";
+  const controller = new AbortController();
+  speedTest = {controller, status};
+  const timeout = setTimeout(() => controller.abort(), 90000);
+  const sample = tang2(tang1("WBC 11.8 G/L\nHGB 145.6 g/L\nPLT 118 G/L").nhan);
+  try {
+    const result = await goiMot(url, model, taoPrompt(sample), true, controller.signal);
+    if (controller.signal.aborted) return;
+    let verdict;
+    try {
+      const data = JSON.parse(result.text);
+      chuanHoaPhanHoi(data);
+      verdict = tang4(data, sample).dat ? "Qua kiểm tra tự động" : "Bị bộ luật loại";
+    } catch { verdict = "Sai định dạng"; }
+    status.textContent = result.giay.toFixed(2).replace(".", ",") + " giây · " + verdict;
+  } catch {
+    if (speedTest?.controller === controller) {
+      status.textContent = controller.signal.aborted ? "Hết thời gian chờ" : "Chưa gọi được mô hình";
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (speedTest?.controller === controller) {
+      speedTest = null;
+      $("benchmark").innerHTML = icon("clock") + "Đo tốc độ";
+    }
+  }
+};
 
 const dat = (el, html) => { el.innerHTML = html; };
 const thoat = (s) => String(s).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
@@ -88,7 +224,12 @@ function connection() {
     ? "Khi dùng AI, phiếu sẽ được gửi đến " + host + "."
     : "Kiểm tra địa chỉ Ollama trong Cài đặt.";
 }
-$("options").onclose = connection;
+$("options").onclose = () => {
+  dungDoc();
+  clearModels();
+  setModel($("model").value.trim() || $("model").defaultValue);
+  connection();
+};
 connection();
 
 let filtered = false;
@@ -142,14 +283,14 @@ $("outside").onclick = () => { filtered = true; drawTable(); };
 
 function khoa(tat) {
   busy = tat;
-  ["btVd", "btAnh", "settings", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
+  ["btVd", "btAnh", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
   $("phieu").readOnly = tat;
   $("btHe").disabled = tat || !parsed.ket.length;
   $("btRaw").disabled = tat || !$("phieu").value.trim();
 }
 
 function resetResults() {
-  if (ketQuaCuoi) dungDoc();
+  dungDoc();
   ketQuaCuoi = null;
   lichSuHoi = [];
   traLoiBangGiong = false;
@@ -164,6 +305,7 @@ function preview() {
   const value = $("phieu").value;
   const { nhan, tuChoi } = tang1(value);
   parsed = tang2(nhan);
+  setSummary(parsed.ket, tuChoi.length);
   $("lines").textContent = value.split("\n").map((_, i) => i + 1).join("\n");
   $("lines").scrollTop = $("phieu").scrollTop;
   const i = VI_DU.indexOf(value);
@@ -202,6 +344,7 @@ function dongHo(nhan) {
 $("btRaw").onclick = async () => {
   khoa(true);
   $("rawPanel").hidden = false;
+  $("rawModel").textContent = $("model").value;
   dat($("raw"), "Đang hỏi mô hình…");
   $("rawPanel").scrollIntoView({block:"nearest"});
   const h = dongHo("Mô hình đang trả lời:");
@@ -223,10 +366,11 @@ $("btRaw").onclick = async () => {
 
 // ---------------------------------------------------- chay he thong
 $("btHe").onclick = async () => {
-  if (ketQuaCuoi) dungDoc();
+  dungDoc();
   ketQuaCuoi = null;
   khoa(true);
   $("systemPanel").hidden = false;
+  $("systemModel").textContent = $("model").value;
   $("hangDoc").hidden = $("khungHoi").hidden = true;
   dat($("he"), "Đang gọi Ollama…");
   dat($("baocao"), "");
@@ -350,13 +494,62 @@ document.addEventListener("paste", e => {
 
 // ---------------------------------------------------- doc ket qua thanh tieng
 let ketQuaCuoi = null;
+const setSummary = initPlayer();
 
-try {
-  const k = localStorage.getItem("khoa_gemini"); if (k) $("khoaGemini").value = k;
-  const g = localStorage.getItem("chon_giong"); if (g) $("giong").value = g;
-  const gg = localStorage.getItem("giong_gemini"); if (gg) $("giongGemini").value = gg;
-  const td = localStorage.getItem("toc_do"); if (td) $("tocDo").value = td;
-} catch (e) {}
+function setRate(value) {
+  datTocDo(value);
+  $("tocDo").value = $("quickRate").value = String(tocDo);
+  saveSetting("toc_do", String(tocDo));
+}
+const oldRate = readSetting("toc_do");
+setRate([...$("tocDo").options].some(o => o.value === oldRate) ? oldRate : "1");
+$("tocDo").onchange = $("quickRate").onchange = event => setRate(event.target.value);
+const oldGemini = readSetting("giong_gemini");
+if ([...$("giongGemini").options].some(o => o.value === oldGemini)) $("giongGemini").value = oldGemini;
+
+// Theo dõi danh sách có thể xuất hiện muộn sau khi trình duyệt mở trang.
+function currentVoice() {
+  return giongViet().find(v => v.voiceURI === $("localVoice").value);
+}
+function voiceUI() {
+  const google = $("giong").value === "gemini";
+  const voice = currentVoice();
+  $("deviceVoice").hidden = google;
+  $("geminiKey").hidden = $("geminiVoice").hidden = !google;
+  $("sampleVoice").disabled = !google && !voice;
+  $("voiceHint").textContent = google
+    ? "Gemini gửi văn bản đến Google. Chỉ dùng dữ liệu đã ẩn danh. Khóa vừa nhập chỉ dùng cho phiên này."
+    : !voice ? "Chưa tìm thấy giọng Việt. Bạn vẫn có thể nghe tóm tắt bằng Piper, hoặc chọn Gemini để đọc toàn văn."
+    : voice.localService ? "Giọng tiếng Việt được cung cấp trên thiết bị này."
+    : "Giọng trực tuyến có thể gửi văn bản đến dịch vụ của trình duyệt.";
+  $("readMode").textContent = google ? "Gemini Live · Gửi văn bản đến Google"
+    : voice ? voice.name + (voice.localService ? " · Tại máy" : " · Trực tuyến") : "Chưa có giọng Việt để đọc toàn văn.";
+}
+function listVoices() {
+  const select = $("localVoice");
+  const wanted = select.value || readSetting("HI26.voice");
+  const voices = giongViet();
+  select.replaceChildren();
+  for (const v of voices) {
+    select.add(new Option(v.name + (v.localService ? " · Tại máy" : " · Trực tuyến"), v.voiceURI));
+  }
+  if (voices.some(v => v.voiceURI === wanted)) select.value = wanted;
+  if (!voices.length) select.add(new Option("Chưa có giọng tiếng Việt", ""));
+  select.disabled = !voices.length;
+  voiceUI();
+}
+window.speechSynthesis?.addEventListener("voiceschanged", listVoices);
+listVoices();
+for (const id of ["giong", "localVoice", "giongGemini"]) {
+  $(id).onchange = () => {
+    dungDoc();
+    $("testStatus").textContent = "";
+    if (id === "localVoice") saveSetting("HI26.voice", $(id).value);
+    if (id === "giongGemini") saveSetting("giong_gemini", $(id).value);
+    voiceUI();
+  };
+}
+
 // Chỉ đọc tệp tùy chọn trên máy phát triển, không yêu cầu khóa trên Vercel.
 if (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname)) {
   const script = document.createElement("script");
@@ -369,13 +562,6 @@ if (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(locatio
   };
   document.head.appendChild(script);
 }
-$("khoaGemini").addEventListener("change", () => {
-  try { localStorage.setItem("khoa_gemini", $("khoaGemini").value.trim()); } catch (e) {}
-});
-$("giong").addEventListener("change", () => {
-  try { localStorage.setItem("chon_giong", $("giong").value); } catch (e) {}
-});
-
 // ---------------------------------------------------- hoi dap sau khi co ket qua
 let lichSuHoi = [];
 let traLoiBangGiong = false;      // cau hoi den tu micro thi doc cau tra loi len
@@ -438,6 +624,7 @@ $("btMic").onclick = () => {
   r.interimResults = true;
   r.maxAlternatives = 1;
   $("btMic").textContent = "Đang nghe, bấm để dừng";
+  dungDoc();
   $("ttHoi").textContent = "Mời bạn nói câu hỏi…";
   r.onresult = (e) => {
     const chu = [...e.results].map((x) => x[0].transcript).join(" ").trim();
@@ -460,50 +647,44 @@ $("btMic").onclick = () => {
 $("cauHoi").addEventListener("keydown", (e) => { if (e.key === "Enter") guiCauHoi(); });
 
 $("btDung").onclick = () => { dungDoc(); $("ttDoc").textContent = "Đã dừng."; };
-datTocDo($("tocDo").value);
-$("tocDo").addEventListener("change", () => {
-  datTocDo($("tocDo").value);
-  try { localStorage.setItem("toc_do", $("tocDo").value); } catch (e) {}
-});
-$("giongGemini").addEventListener("change", () => {
-  try { localStorage.setItem("giong_gemini", $("giongGemini").value); } catch (e) {}
-});
-
-async function docChu(chu) {
-  if ($("giong").value === "gemini") {
-    const khoa = $("khoaGemini").value.trim();
-    if (!khoa) { $("ttDoc").textContent = "Chưa nhập khóa API Gemini, mở phần Cài đặt để nhập."; return; }
-    $("ttDoc").textContent = "Đang kết nối Gemini Live…";
-    try {
-      const kq = await docBangGeminiLive(chu, khoa, $("giongGemini").value,
-                                         (tin) => ($("ttDoc").textContent = tin));
-      if (kq.boQua) return;                 // nguoi dung da bam doc lan khac
-      const ten = $("giongGemini").selectedOptions[0].textContent;
-      $("ttDoc").textContent = `Đang đọc bằng giọng Gemini (${ten}), ${kq.giay.toFixed(1).replace(".", ",")} giây.`;
-      return;
-    } catch (e) {
-      $("ttDoc").textContent = "Gemini lỗi: " + (e.message || e) + " — chuyển sang giọng trình duyệt.";
-    }
+$("stopTest").onclick = () => { dungDoc(); $("testStatus").textContent = "Đã dừng."; };
+$("sampleVoice").onclick = () => docChu("Xin chào. Mời bạn nghe phần giải thích kết quả xét nghiệm.", true);
+$("btDoc").onclick = () => {
+  if (ketQuaCuoi) docChu(chuDeDoc(ketQuaCuoi));
+};
+async function docChu(chu, previewVoice = false) {
+  dungDoc();
+  const id = luotDoc;
+  const status = previewVoice ? $("testStatus") : $("ttDoc");
+  const say = message => { if (id === luotDoc) status.textContent = message; };
+  function done(error) {
+    if (id !== luotDoc) return;
+    dungDoc();
+    status.textContent = error || "Đã đọc xong.";
   }
+  if (previewVoice) $("stopTest").hidden = false;
+  stopListener = () => {
+    if (previewVoice) $("stopTest").hidden = true;
+    status.textContent = "";
+  };
   try {
-    const v = docBangTrinhDuyet(chu, (ten, loi) => {
-      if (loi) $("ttDoc").textContent = "Lỗi khi đọc: " + loi;
-      else $("ttDoc").textContent = "Đọc xong.";
-    });
-    $("ttDoc").textContent = v
-      ? `Đang đọc bằng ${v.name}.`
-      : "Máy chưa có giọng tiếng Việt, đang đọc bằng giọng mặc định nên có thể khó nghe.";
+    if ($("giong").value === "gemini") {
+      const key = $("khoaGemini").value.trim();
+      if (!key) return done("Nhập khóa Gemini trong phần Giọng đọc để nghe.");
+      say("Đang kết nối Gemini…");
+      const result = await docBangGeminiLive(chu, key, $("giongGemini").value, say, done);
+      if (!result.boQua) say("Đang đọc bằng Gemini.");
+    } else {
+      const voice = currentVoice();
+      if (!voice) return done("Máy chưa có giọng Việt. Hãy dùng Nghe tóm tắt hoặc chọn giọng khác.");
+      say("Đang đọc bằng " + voice.name + ".");
+      docBangTrinhDuyet(chu, voice, done);
+    }
   } catch (e) {
-    $("ttDoc").textContent = "Không đọc được: " + (e.message || e);
+    done("Không thể đọc. " + e.message);
   }
 }
-
-$("btDoc").onclick = async () => {
-  if (!ketQuaCuoi) return;
-  $("btDoc").disabled = true;
-  try { await docChu(chuDeDoc(ketQuaCuoi)); } finally { $("btDoc").disabled = false; }
-};
-
+window.addEventListener("pagehide", dungDoc);
 
 function attempts() {
   return Math.min(5, Math.max(1, Math.floor(+$("solan").value || 2)));

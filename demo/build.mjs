@@ -7,7 +7,7 @@ const demo = fileURLToPath(new URL(".", import.meta.url));
 const output = join(demo, "public");
 mkdirSync(join(output, "reports"), { recursive: true });
 for (const file of [
-  "index.html", "demo.css", "demo.js", "cells.webp",
+  "index.html", "demo.css", "demo.js", "cells.webp", "piper-vi.mp3", "player.js",
   "_chiso.js", "pipeline.js", "giong_doc.js", "hoi_dap.js",
 ]) {
   copyFileSync(join(demo, file), join(output, file));

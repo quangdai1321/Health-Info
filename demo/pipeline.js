@@ -48,6 +48,7 @@ function tang1(vanBan) {
     if (!code) { tuChoi.push({ dong, ly_do: "không nhận ra tên chỉ số" }); continue; }
     const a = CHI_SO.find((x) => x.code === code);
     const gt = parseFloat(soRaw.replace(",", "."));
+    if (!Number.isFinite(gt)) { tuChoi.push({ dong, ly_do: "giá trị ngoài giới hạn số" }); continue; }
     const dv = dvRaw.trim();
     const nhieuDonVi = Object.keys(a.quydoi).length > 1;
 
@@ -58,6 +59,7 @@ function tang1(vanBan) {
     }
     const khoa = Object.keys(a.quydoi).find((u) => chuan(u) === chuan(dv));
     if (!khoa) { tuChoi.push({ dong, ly_do: `đơn vị lạ "${dv}", hệ thống từ chối thay vì đoán` }); continue; }
+    if (!Number.isFinite(gt * a.quydoi[khoa])) { tuChoi.push({ dong, ly_do: "không quy đổi được giá trị" }); continue; }
     nhan.push({ code, ten: a.ten, gt: gt * a.quydoi[khoa], dv: a.dv, goc: `${gt} ${dv}` });
   }
   return { nhan, tuChoi };
@@ -233,10 +235,10 @@ async function goiOllama(url, model, prompt, json = true) {
   throw loiCuoi;
 }
 
-async function goiMot(url, model, prompt, json = true) {
+async function goiMot(url, model, prompt, json = true, signal) {
   const t0 = performance.now();
   const r = await fetch(`${url.replace(/\/+$/, "")}/api/generate`, {
-    method: "POST",
+    method: "POST", signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model, prompt, stream: false,
@@ -325,6 +327,14 @@ function banMau(kq) {
   };
 }
 
+function chuanHoaPhanHoi(out) {
+  if (!Array.isArray(out?.items) || typeof out.closing !== "string" || !out.closing.trim()
+      || out.items.some(it => typeof it?.code !== "string" || typeof it.explanation !== "string" || !it.explanation.trim())) {
+    throw new Error("Phản hồi thiếu mã chỉ số, lời giải thích hoặc câu kết.");
+  }
+  for (const it of out.items) it.code = timChiSo(it.code) || it.code.toUpperCase();
+}
+
 /* Chay ca bon tang. Sinh lai toi da `soLanToiDa` lan roi moi dung ban mau. */
 async function chayPipeline(vanBan, url, model, soLanToiDa, log) {
   const t1 = tang1(vanBan);
@@ -342,11 +352,7 @@ async function chayPipeline(vanBan, url, model, soLanToiDa, log) {
       coPhanHoi = received = true;
       tongGiay += r.giay;
       out = JSON.parse(r.text);
-      if (!Array.isArray(out?.items) || typeof out.closing !== "string"
-          || out.items.some(it => typeof it?.code !== "string" || typeof it.explanation !== "string" || !it.explanation.trim())) {
-        throw new Error("Phản hồi thiếu mã chỉ số, lời giải thích hoặc câu kết.");
-      }
-      for (const it of out.items) it.code = timChiSo(it.code) || it.code.toUpperCase();
+      chuanHoaPhanHoi(out);
     } catch (e) {
       lanCuoi = { lan, kt: { dat: false, loi: [{ loai: received ? "phản hồi sai định dạng" : "lỗi gọi Ollama", chi_tiet: String(e.message || e) }] } };
       log("tang4", lanCuoi);

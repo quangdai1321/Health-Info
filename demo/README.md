@@ -46,7 +46,7 @@ cd demo
 python cau_noi.py
 ```
 
-Rồi trong trang, mở **Cài đặt** và bấm **Dùng cầu nối cổng 11435**.
+Rồi trong trang, mở **Cài đặt → Mô hình AI → Thiết lập kết nối Ollama** và bấm **Dùng cầu nối cổng 11435**.
 Cầu nối chỉ thêm header mà Chrome đòi rồi chuyển tiếp sang Ollama, không sửa gì nội dung.
 
 ## Cách 3 — dùng bản trên Vercel với mô hình chạy ở máy (đã kiểm chứng)
@@ -62,7 +62,7 @@ cloudflared tunnel --url http://localhost:11435     # cửa sổ 2
 ```
 
 Cửa sổ thứ hai in ra một dòng dạng `https://abcd-efgh.trycloudflare.com`. Mở trang demo
-trên Vercel, vào **Cài đặt và cách chạy**, bấm **Dán địa chỉ đường hầm** và dán dòng đó vào.
+trên Vercel, vào **Cài đặt → Mô hình AI → Thiết lập kết nối Ollama**, bấm **Dán địa chỉ đường hầm** và dán dòng đó vào.
 Trang nhớ địa chỉ này, tải lại trang không phải nhập lại.
 
 Địa chỉ đường hầm đổi mỗi lần chạy lại, nên dán lại sau mỗi lần khởi động.
@@ -85,38 +85,68 @@ lỗi đọc ảnh chứ không phải kết quả thật, ví dụ mất dấu 
 hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trên dữ liệu đã có cấu trúc.
 Đừng trình bày phần quét ảnh như một kết quả nghiên cứu.
 
-## Đọc kết quả thành tiếng
+## Nghe tóm tắt bằng Piper
 
-Sau khi chạy xong, có nút **Đọc kết quả**. Đây chính là phần "thêm lớp đọc thành
-tiếng cho người già và người đọc kém" nêu trong hướng phát triển của bài báo.
+Bấm **Nghe tóm tắt** ngay dưới bảng đếm chỉ số trên Vercel hoặc localhost. Không cần chạy
+Ollama hay cài giọng Việt. Lần nghe đầu, trình duyệt lấy cùng một tệp `piper-vi.mp3`
+(khoảng 404 kB) cho mọi phiếu. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
+Khi mở thẳng bằng `file://`, trình duyệt có thể cấm tải tệp. Hãy dùng máy chủ localhost ở trên.
 
-| Giọng | Cần gì | Dữ liệu | Chất lượng |
-|---|---|---|---|
-| **Trình duyệt** (mặc định) | Không cần gì | Tùy dịch vụ giọng nói của máy | Tùy máy, nhiều máy không có giọng tiếng Việt |
-| **Gemini Live** | Khóa API Gemini | Chữ gửi lên máy chủ Google | Giọng người Việt thật, 7 giọng để chọn |
+Trình phát ghép tên các chỉ số theo nhóm cao, thấp và tóm tắt nhóm trong khoảng.
+Phạm vi luôn là toàn bộ các dòng đã nhận, kể cả khi lọc bảng. Nếu có dòng bị bỏ qua,
+trình phát báo trước. Phiếu có chỉ số trùng cần được sửa trước khi phát. Thay phiếu sẽ
+dừng ngay lượt đọc cũ. Đối chiếu giá trị và đơn vị trên bảng. Tóm tắt không đọc số đo.
 
-Phần Gemini dùng **Live API qua WebSocket**, model `gemini-3.8-live`, giọng lấy từ thư viện giọng
-tiếng Việt của Google (`vi-vn-csagent-4`, `vi-vn-assistant-8`, …). Đo thực tế: khoảng **3 giây**
-cho một đoạn 7 giây. WebSocket không vướng CORS nên gọi được cả khi trang nằm trên Vercel.
+Âm thanh tổng hợp từ 33 câu và cụm từ cố định bằng
+[Piper vi_VN-vais1000-medium, Rhasspy](https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD).
+Mô hình sử dụng bộ dữ liệu [VAIS-1000](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus)
+theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Các đoạn đã được cắt khoảng lặng,
+chuẩn hóa âm lượng, nối và nén MP3 mono. `clipMap` trong `player.js` lưu vị trí theo mẫu PCM
+ở 22.050 Hz. Khi tạo lại tệp, cập nhật cả bảng vị trí, nghe kiểm tra từng câu và đổi tên tệp
+để tránh trình duyệt dùng lại bản cũ. Không cần đóng gói trọng số ONNX vào trang web.
 
-Không dùng model `gemini-3.8-flash-tts` vì bản miễn phí **chỉ cho 10 lượt mỗi ngày**, không đủ để
-demo. Live API không gặp giới hạn này trong lúc thử.
+## Đọc lời giải thích và câu trả lời
 
-**Tốc độ đọc.** Các giọng Gemini mặc định nói khoảng 3,1 âm tiết mỗi giây, trong khi người Việt
-nói chuyện bình thường khoảng 4,5. Trang có ô **Tốc độ đọc**, mặc định 1,35 lần, phát nhanh hơn
-mà vẫn giữ nguyên cao độ giọng nên không bị méo tiếng. Chọn giọng trầm và nhẹ thì nên để 1,5.
+Vào **Cài đặt → Giọng đọc** để nghe thử trước. Tốc độ từ 0,8× đến 1,5×.
+Sau khi chạy hệ thống 4 tầng, bấm **Đọc lời giải thích** để nghe toàn văn.
 
-**Khi demo trước hội đồng nên dùng giọng trình duyệt**, vì bài báo nói rõ dữ liệu không rời khỏi
-đơn vị. Dùng giọng Gemini thì phải nói trước điều đó với người nghe.
+- Trình duyệt ưu tiên giọng Việt được [báo là cục bộ](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService).
+  Giọng trực tuyến có thể gửi nội dung đến dịch vụ của nhà cung cấp.
+- Gemini Live gửi văn bản tới Google. Chỉ chọn khi có quyền gửi nội dung đã ẩn danh.
+  Giọng tạo sinh có thể đọc sai hoặc thiếu thông tin. Hãy kiểm tra văn bản gốc.
+- Nếu một dịch vụ gặp lỗi, ứng dụng báo lỗi và chờ bạn chọn lại. Tốc độ cho giọng trình duyệt
+  có hiệu lực từ câu kế tiếp. Việc lưu lựa chọn giọng của máy và tốc độ không lưu nội dung phiếu.
 
-Khóa API lưu trong trình duyệt của bạn. Gemini lỗi thì trang tự lùi về giọng trình duyệt.
+## So sánh mô hình nhẹ
+
+Vào **Cài đặt → Mô hình AI**. Mặc định vẫn là Qwen 2.5 3B. Dung lượng bên dưới là
+kích thước tải tham khảo của từng thẻ Ollama, không phải RAM hoặc thời gian chạy.
+
+| Mô hình cho Ollama | Dung lượng | Mục đích |
+|---|---:|---|
+| [qwen2.5:0.5b](https://ollama.com/library/qwen2.5:0.5b) | 398 MB | Thử trên máy hạn chế tài nguyên |
+| [gemma3:1b](https://ollama.com/library/gemma3:1b) | 806 MB | So sánh với họ mô hình khác |
+| [qwen2.5:1.5b](https://ollama.com/library/qwen2.5:1.5b) | 986 MB | Thử giảm kích thước trong họ Qwen |
+| [qwen2.5:3b](https://ollama.com/library/qwen2.5:3b) | 1,9 GB | Mốc so sánh hiện có |
+
+Bấm **Tìm mô hình đã cài** để lấy danh sách qua [GET /api/tags](https://docs.ollama.com/api/tags)
+ở địa chỉ đang chọn. Có thể nhập tên thủ công. Trang không tự tải hay cài mô hình.
+
+Để so sánh, chọn từng mô hình rồi bấm **Đo tốc độ**. Mỗi lần gửi đúng một yêu cầu
+tới máy chủ đã chọn với mẫu giả lập cố định gồm WBC, HGB và PLT. Trình duyệt ghi lại
+tối đa năm lần đo gần nhất, bao gồm cả thời gian nạp mô hình nếu có. Mỗi lần có giới hạn
+90 giây. Bấm **Dừng đo** để hủy chờ. Máy chủ có thể tiếp tục công việc đã nhận.
+
+Khi đánh giá, tách lần nạp đầu khỏi các lần tiếp theo và xem cả lỗi định dạng lẫn tỷ lệ
+qua kiểm tra. Một mẫu nhỏ chỉ giúp thử kết nối và tốc độ. Ba mô hình nhẹ chưa được
+đánh giá trên toàn bộ tập nghiên cứu. Không dùng kết quả thử tốc độ để quyết định lâm sàng.
 
 ## Khóa API để ở máy, khỏi nhập lại
 
 Khi mở trực tiếp `demo/index.html` trên máy cá nhân, có thể chép `khoa.mau.js` thành
 `khoa.js` trong thư mục `demo` rồi thêm khóa. Không đưa tệp này lên GitHub hoặc máy chủ.
 Bản build và Vercel không bao gồm `khoa.js`. Muốn dùng Gemini, nhập khóa trong **Cài đặt**
-trên trình duyệt cá nhân.
+trên trình duyệt cá nhân. Bản mới chỉ giữ khóa vừa nhập trong phiên trang hiện tại. Nếu từng lưu khóa ở bản cũ, hãy xóa dữ liệu trang trên máy dùng chung.
 
 ## Hỏi đáp sau khi có kết quả
 
@@ -149,16 +179,10 @@ Bộ gác đã thử riêng với bảy câu trả lời cố ý sai: chặn đ�
 
 ## Hỏi bằng giọng nói
 
-Trong khung hỏi đáp có nút **Hỏi bằng giọng nói**. Bấm, nói câu hỏi, trình duyệt chuyển thành chữ,
-rồi câu đó đi qua đúng đường hỏi đáp có ràng buộc ở trên. Trả lời xong máy đọc lên luôn.
-
-**Vì sao không dùng thẳng chế độ hội thoại của Gemini Live.** Chế độ đó để mô hình tự nghe và tự
-trả lời, tức là bỏ qua tầng 2 và tầng 4, đúng cái mà bài báo chứng minh là nguy hiểm: mô hình tự
-phán đoán thì sai chiều ở 91,3% số phiếu và trấn an sai ở 32%. Ở đây Gemini chỉ làm hai việc không
-dính tới y khoa: nghe thành chữ là do trình duyệt làm, còn Gemini chỉ đọc câu đã được kiểm chứng.
-Phần quyết định và kiểm tra vẫn chạy bằng luật và bằng mô hình tại máy.
-
-Nhận giọng nói cần Chrome hoặc Edge và cần mạng. Lần đầu trình duyệt sẽ hỏi quyền dùng micro.
+Khi mô hình phản hồi được, bấm **Hỏi bằng giọng nói** trong khung hỏi đáp.
+Trình duyệt sẽ hỏi quyền dùng micro và có thể chuyển âm thanh tới dịch vụ trực tuyến.
+Ứng dụng xử lý văn bản qua phần hỏi đáp. Nếu đã có giọng đọc toàn văn, ứng dụng sẽ
+đọc câu trả lời bằng giọng đã chọn. Chỉ dùng dữ liệu giả lập khi trình diễn.
 
 ## Cách dùng khi trình bày
 
@@ -184,5 +208,7 @@ hơn vì mô hình phải nạp vào bộ nhớ, nên **hãy chạy thử một 
 |---|---|
 | `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
+| `player.js`, `piper-vi.mp3` | Ghép tóm tắt bằng giọng nữ Piper |
+| `giong_doc.js` | Điều khiển âm thanh và đọc toàn văn |
 | `pipeline.js` | Bốn tầng, viết lại từ `src/classifier.py` và `src/prompt_builder.py` |
 | `_chiso.js` | Bảng 22 chỉ số, sinh từ `data/reference_ranges.csv` |

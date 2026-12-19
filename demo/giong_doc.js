@@ -1,8 +1,5 @@
-/* Doc ket qua thanh tieng.
-   Hai duong:
-   1. Giong trinh duyet (Web Speech API): mien phi, khong gui chu di dau.
-   2. Gemini Live API: giong nguoi Viet that, nhanh, nhung chu duoc gui len may chu Google
-      va can khoa API. Dung WebSocket nen khong vuong CORS. */
+/* Đọc văn bản tự do qua giọng thiết bị hoặc Gemini Live.
+   Tóm tắt Piper dùng các đoạn âm thanh cố định trong player.js. */
 
 const WS_GEMINI = "wss://generativelanguage.googleapis.com/ws/" +
   "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
@@ -14,11 +11,27 @@ let dangDoc = null;          // doi tuong Audio dang phat
 let dangNoi = null;          // ket noi WebSocket dang mo
 let luotDoc = 0;             // bam doc lan thu may, de bo qua ket qua cu
 
+let utterance = null;
+let stopListener;
+
 function dungDoc() {
   luotDoc++;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
-  if (dangDoc) { dangDoc.pause(); dangDoc = null; }
-  if (dangNoi) { try { dangNoi.close(); } catch (e) {} dangNoi = null; }
+  if (utterance) {
+    utterance = null;
+    window.speechSynthesis.cancel();
+  }
+  if (dangDoc) {
+    const audio = dangDoc;
+    dangDoc = null;
+    audio.onended = audio.onerror = audio.ontimeupdate = null;
+    audio.pause();
+    URL.revokeObjectURL(audio.src);
+    audio.removeAttribute("src");
+  }
+  if (dangNoi) { dangNoi.close(); dangNoi = null; }
+  const notify = stopListener;
+  stopListener = null;
+  notify?.();
 }
 
 /* Gom ket qua bon tang thanh doan van de doc */
@@ -36,28 +49,52 @@ function chuDeDoc(ketQua) {
 }
 
 // ---------------------------------------------------------------- giong trinh duyet
-function timGiongViet() {
-  const ds = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-  return ds.find((v) => /^vi(-|_)?/i.test(v.lang))
-      || ds.find((v) => /viet/i.test(v.name))
-      || null;
+function giongViet() {
+  return (window.speechSynthesis?.getVoices() || [])
+    .filter(v => /^vi(?:[-_]|$)/i.test(v.lang) || /vietnamese/i.test(v.name))
+    .sort((a, b) => Number(b.localService) - Number(a.localService));
 }
 
-/* Toc do doc. 1,0 la toc do goc cua may, cac giong Gemini o muc nay noi cham hon nguoi that. */
-let tocDo = 1.35;
-function datTocDo(v) { tocDo = Math.min(2, Math.max(0.6, Number(v) || 1.35)); }
+let tocDo = 1;
+function datTocDo(v) {
+  tocDo = Math.min(1.5, Math.max(0.8, Number(v) || 1));
+  if (dangDoc) dangDoc.playbackRate = tocDo;
+}
 
-function docBangTrinhDuyet(chu, xong) {
-  if (!window.speechSynthesis) throw new Error("trình duyệt này không có sẵn giọng đọc");
-  dungDoc();
-  const u = new SpeechSynthesisUtterance(chu);
-  const v = timGiongViet();
-  if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "vi-VN"; }
-  u.rate = Math.min(2, tocDo * 0.95);
-  u.onend = () => xong && xong(v ? v.name : "giọng mặc định");
-  u.onerror = (e) => xong && xong(null, e.error || "lỗi khi đọc");
-  window.speechSynthesis.speak(u);
-  return v;
+// Đọc từng câu để nút dừng luôn có hiệu lực trên văn bản dài.
+function docBangTrinhDuyet(chu, voice, xong) {
+  if (!window.speechSynthesis || !voice) throw new Error("Chưa chọn giọng tiếng Việt.");
+  const luot = luotDoc;
+  const sentences = chu.split(/(?<=[.!?])\s+/).filter(Boolean);
+  function next() {
+    if (luot !== luotDoc) return;
+    if (!sentences.length) { utterance = null; xong(); return; }
+    const u = new SpeechSynthesisUtterance(sentences.shift());
+    utterance = u;
+    u.voice = voice;
+    u.lang = voice.lang || "vi-VN";
+    u.rate = tocDo;
+    u.onend = next;
+    u.onerror = e => {
+      if (luot !== luotDoc) return;
+      utterance = null;
+      xong(e.error || "Trình duyệt gặp lỗi khi đọc.");
+    };
+    window.speechSynthesis.speak(u);
+  }
+  next();
+}
+
+// Dùng một trình phát cho Piper và Gemini. Thu hồi URL khi dừng hoặc đọc xong.
+async function phatWav(blob, done, tick) {
+  const au = new Audio(URL.createObjectURL(blob));
+  dangDoc = au;
+  au.preservesPitch = true;
+  au.playbackRate = tocDo;
+  au.ontimeupdate = () => tick?.(au.currentTime);
+  au.onended = () => { if (dangDoc === au) done(); };
+  au.onerror = () => { if (dangDoc === au) done("Không phát được âm thanh."); };
+  await au.play();
 }
 
 // ---------------------------------------------------------------- Gemini Live
@@ -80,14 +117,13 @@ function ghepWav(manh, tanSo = 24000) {
 
 const giaiMaB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-function docBangGeminiLive(chu, khoa, giong, bao) {
+function docBangGeminiLive(chu, khoa, giong, bao, done) {
   return new Promise((xong, hong) => {
-    dungDoc();
     const luot = luotDoc;                    // dau moc cua lan bam nay
     const ws = new WebSocket(`${WS_GEMINI}?key=${encodeURIComponent(khoa)}`);
     dangNoi = ws;
     const manh = [];
-    let loi = null;
+    let loi = null, complete = false;
 
     const hetGio = setTimeout(() => { loi = loi || new Error("quá lâu không thấy phản hồi"); ws.close(); }, 60000);
 
@@ -110,6 +146,7 @@ function docBangGeminiLive(chu, khoa, giong, bao) {
       try {
         m = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text());
       } catch (e) { return; }
+      if (luot !== luotDoc || ws.readyState !== WebSocket.OPEN) return;
       if (m.setupComplete) {
         bao && bao("đang tạo giọng đọc…");
         ws.send(JSON.stringify({
@@ -119,24 +156,18 @@ function docBangGeminiLive(chu, khoa, giong, bao) {
       }
       for (const p of m.serverContent?.modelTurn?.parts || [])
         if (p.inlineData?.data) manh.push(giaiMaB64(p.inlineData.data));
-      if (m.serverContent?.turnComplete || m.serverContent?.generationComplete) ws.close();
+      if (m.serverContent?.turnComplete || m.serverContent?.generationComplete) { complete = true; ws.close(); }
     };
 
     ws.onerror = () => { loi = loi || new Error("không kết nối được tới Gemini, kiểm tra khóa API và mạng"); };
 
     ws.onclose = () => {
       clearTimeout(hetGio);
-      dangNoi = null;
+      if (dangNoi === ws) dangNoi = null;
       // nguoi dung da bam doc lan khac trong luc cho, bo ket qua cu di
       if (luot !== luotDoc) return xong({ giay: 0, boQua: true });
-      if (!manh.length) return hong(loi || new Error("Gemini không trả về âm thanh"));
-      const au = new Audio(URL.createObjectURL(ghepWav(manh)));
-      au.preservesPitch = true;          // tang toc nhung giu nguyen cao do giong
-      au.mozPreservesPitch = true;
-      au.webkitPreservesPitch = true;
-      au.playbackRate = tocDo;
-      dangDoc = au;
-      au.play().then(() => xong({ giay: manh.reduce((s, x) => s + x.length, 0) / 48000 / tocDo })).catch(hong);
+      if (loi || !complete || !manh.length) return hong(loi || new Error("Gemini chưa trả về đủ âm thanh."));
+      phatWav(ghepWav(manh), done).then(() => xong({boQua: luot !== luotDoc})).catch(hong);
     };
   });
 }

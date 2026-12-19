@@ -53,3 +53,49 @@ test("Chuẩn hóa mã từ mô hình trước khi ghép lời giải thích v�
   assert.equal(result.dungBanMau, false);
   assert.equal(result.out.items[0].code, result.kq.ket[0].code);
 });
+
+function voiceEngine() {
+  return runInNewContext(
+    [demo("_chiso.js"), demo("pipeline.js"), demo("giong_doc.js"), demo("player.js"),
+      "({ summaryClips, clipMap, joinClips, CHI_SO, tang1, tang2, giongViet })"].join("\n"),
+    { Blob, window: {speechSynthesis: {getVoices: () => [
+      { name: "remote", lang: "vi-VN", localService: false },
+      { name: "local", lang: "vi_VN", localService: true },
+      { name: "en", lang: "en-US", localService: true },
+    ]}} }
+  );
+}
+
+test("Đọc đủ tên 22 chỉ số, đúng nhóm và cảnh báo khi phiếu thiếu dòng", () => {
+  const { CHI_SO, summaryClips, clipMap, tang1, tang2 } = voiceEngine();
+  for (const {code} of CHI_SO) assert.ok(clipMap[code]?.[2], code);
+  const read = text => {
+    const { nhan, tuChoi } = tang1(text);
+    return Array.from(summaryClips(tang2(nhan).ket, tuChoi.length));
+  };
+  assert.deepEqual(read("WBC 11.8 G/L\nHGB 145 g/L\nPLT 118 G/L\nHGB 14"),
+    ["start", "partial", "onlyHigh", "WBC", "onlyLow", "PLT", "lastOne", "end"]);
+  assert.deepEqual(read("WBC 8 G/L\nPLT 265 G/L"), ["start", "within", "end"]);
+  assert.deepEqual(read("HGB 14.5 g/dL"), ["start", "single", "end"]);
+  assert.deepEqual(read("WBC 6 G/L\nBạch cầu 7 G/L"), []);
+  assert.deepEqual(read("HGB 13"), []);
+  assert.deepEqual(read("WBC " + "9".repeat(400) + " G/L"), []);
+});
+
+test("Gói âm thanh có phân đoạn liên tục và ghép đúng độ dài WAV", () => {
+  const { clipMap, joinClips } = voiceEngine();
+  let size = 0;
+  for (const [start, length] of Object.values(clipMap)) {
+    assert.equal(start, size);
+    assert.ok(length > 0);
+    size += length;
+  }
+  const { duration, wav } = joinClips(new Int16Array(size), Object.keys(clipMap));
+  assert.equal(wav.size, 44 + size * 2);
+  assert.equal(duration, size / 22050);
+  assert.ok(readFileSync(new URL("../demo/piper-vi.mp3", import.meta.url)).length < 500000);
+});
+
+test("Ưu tiên giọng Việt trên thiết bị trước giọng trực tuyến", () => {
+  assert.deepEqual(Array.from(voiceEngine().giongViet(), v => v.name), ["local", "remote"]);
+});
