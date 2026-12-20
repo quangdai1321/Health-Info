@@ -370,3 +370,102 @@ footer svg{margin-right:4px}
  .presets button{font-size:12px;padding:9px 7px}
  .presets button small{font-size:11px}
 }
+
+/* V2 · cài đặt và ngoại tuyến */
+#compare,#appState{border:0;background:none;color:var(--muted)}
+#compare{padding:0;font-size:inherit;line-height:inherit}
+nav #compare{font-size:14px}
+#compare:hover{color:var(--accent)}
+#appState{gap:6px;padding:7px 10px;font-size:12px;line-height:20px;background:var(--soft)}
+#appState:hover{box-shadow:inset 0 0 0 1px var(--border)}
+#appState[data-status=ready],.statusNote{color:var(--ok);background:var(--mint)}
+#appState svg{width:16px;height:16px}
+#appDialog{width:min(510px,94vw)}
+.statusNote.unready{color:var(--muted);background:var(--soft)}
+#appDialog h3{margin-top:21px}
+.statusNote{margin:18px 0 12px;padding:12px 14px;font-size:14px;border-radius:10px}
+#appDialog .hangnut{margin-top:22px}
+.mode{margin-top:14px}
+.mode button{flex:1;gap:6px;font-size:13px;padding:6px}
+.mode svg,#printPanel svg{width:16px;height:16px}
+.form .actions{margin-top:9px}
+#localHint{padding:13px 6px 0;line-height:1.6}
+#btLocal{grid-column:1/-1}
+#btAnh{padding-block:9px}
+.row.research{font-size:12px;color:var(--muted);padding-block:10px 0;gap:4px}
+#printPanel{flex:none;font-size:13px}
+#lab summary{color:var(--deep)}
+#labTable{overflow:auto}
+#labTable table,.pairs,#printSheet table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+#labTable :is(td,th),.pairs :is(td,th){border-bottom:1px solid var(--line);padding:10px}
+#labTable th,.pairs thead th{font-weight:600;color:var(--muted);background:var(--soft)}
+#labTable td:first-child{overflow-wrap:anywhere}
+#modelChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0;max-height:180px;overflow:auto}
+#modelChoices label{display:flex;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
+#modelChoices input{width:17px;height:17px;flex:none;accent-color:var(--blue)}
+#applyModel{margin-top:12px;overflow-wrap:anywhere;max-width:100%}
+#labTable:not(:empty){margin-top:14px}
+#comparison{width:min(850px,95vw)}
+.compareInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:14px 0}
+.compareInputs .row{min-height:36px;font-size:14px;font-weight:600}
+.compareInputs textarea{width:100%;height:140px;background:var(--paper);font:14px/1.6 Consolas,monospace;padding:12px;resize:vertical;display:block;border:1px solid var(--border);border-radius:11px}
+.compareInputs textarea[readonly]{background:var(--soft);color:var(--muted)}
+.compareInputs small{font-weight:400}
+#pairTable{overflow:auto}
+#pairStatus{margin:12px 0;font-size:13px}
+.compareEnd{margin-top:20px}
+.pairs :is(td,th):not(:first-child){text-align:right;white-space:nowrap}
+.pairs tbody th{font-weight:400}
+.pairs tbody th>span{display:block;font-size:12px;color:var(--muted)}
+.delta{display:inline-flex;align-items:center;gap:5px;justify-content:center;border-radius:7px;font-weight:600;min-width:65px;padding:4px 7px}
+.up{color:var(--deep);background:var(--wash)}
+.down{color:var(--purple);background:var(--soft)}
+.flat{color:var(--muted)}
+@media(max-width:1100px){
+ #appState span{display:none}
+ #appState{padding:10px}
+ nav{gap:18px}
+}
+@media(max-width:840px){
+ #appState span{display:block}
+ nav{gap:24px}
+}
+@media(max-width:640px){
+ .compareInputs{grid-template-columns:minmax(0,1fr);gap:6px}
+ .compareInputs textarea{height:92px;font-size:16px}
+ .compareInputs textarea[readonly]{height:66px}
+ .pairs :is(td,th),#labTable :is(td,th){font-size:12px;padding:8px 4px}
+ .pairs tbody th>span{display:none}
+ .pairs thead th:not(:first-child){white-space:normal}
+ .pairs small{font-size:11px;display:block}
+ .delta{min-width:0;padding:3px 4px;gap:2px}
+ .compareEnd .primary,.compareEnd button{width:100%}
+ .compareEnd small{font-size:12px}
+ #modelChoices{grid-template-columns:minmax(0,1fr)}
+ #labTable :is(td,th){font-size:11px}
+ #appState span{display:none}
+ nav{justify-content:space-between;gap:8px}
+ nav #compare,nav a{font-size:12px}
+ nav svg{display:none}
+ #comparison .heading{flex-wrap:nowrap}
+ #comparison h2{font-size:17px}
+ .mode button{flex-basis:0}
+}
+@media(max-width:395px){
+ #settings{font-size:0;gap:0;padding:9px}
+ #settings svg{width:20px;height:20px}
+ nav{gap:4px}
+ nav #compare,nav a{font-size:11px}
+}
+@media print{
+ @page{margin:14mm}
+ :root,body{background:#fff!important;color:#111!important;--muted:#444;--line:#aaa;--soft:#eee;--deep:#111;--purple:#111}
+ body>*:not(#printSheet),dialog[open]{display:none!important}
+ dialog::backdrop{background:none}
+ #printSheet[hidden]{display:block!important;font-size:11pt}
+ #printSheet h1{font-size:18pt;margin:10pt 0}
+ #printSheet table{font-size:10pt;margin:12pt 0}
+ #printSheet th,#printSheet td{border-bottom:.5pt solid #bbb;padding:6pt 4pt}
+ #printSheet tr{break-inside:avoid}
+ #printSheet .pairs tbody th>span{display:block}
+}

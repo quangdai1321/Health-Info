@@ -281,9 +281,16 @@ const TU_TRANG_THAI = {
   trong_khoang: [/\bnam trong (khoang|nguong|gioi han)\b/, /\bo muc binh thuong\b/, /\bbinh thuong\b/, /\bon dinh\b/],
 };
 
+// Compare numeric tokens with the corresponding row, including the typed unit.
+function unfamiliarNumber(text, rows) {
+  const numbers = value => (value.match(/\d+(?:[.,]\d+)?/g) || []).map(n => Number(n.replace(",", ".")));
+  const known = new Set(rows.flatMap(k => [k.thap, k.cao, Number(k.gt.toPrecision(12)), ...numbers(k.goc)]));
+  return numbers(text).find(n => !known.has(n));
+}
+
 function tang4(out, kq) {
   const loi = [];
-  const coDau = chuan(JSON.stringify(out));
+
   const items = Array.isArray(out.items) ? out.items : [];
   const maCoTrongPhieu = new Set(kq.ket.map((k) => k.code));
   const maDaViet = new Set();
@@ -292,9 +299,12 @@ function tang4(out, kq) {
     const code = timChiSo(it.code) || String(it.code || "").toUpperCase();
     const chu = chuan(it.explanation || "");
     if (!maCoTrongPhieu.has(code)) { loi.push({ loai: "bịa thêm chỉ số", chi_tiet: code }); continue; }
+    if (maDaViet.has(code)) loi.push({loai:"lặp chỉ số", chi_tiet:code});
     maDaViet.add(code);
     const k = kq.ket.find((x) => x.code === code);
 
+    const extra = unfamiliarNumber(chu, [k]);
+    if (extra !== undefined) loi.push({loai:"số ngoài dữ kiện", chi_tiet:code + " · " + extra});
     const chuSach = CUM_THAM_CHIEU.reduce((t, re) => t.replace(re, " THAM_CHIEU "), chu);
     for (const [tt, mau] of Object.entries(TU_TRANG_THAI)) {
       if (tt !== k.chieu && mau.some((re) => re.test(chuSach))) {
@@ -307,6 +317,8 @@ function tang4(out, kq) {
   for (const code of maCoTrongPhieu) if (!maDaViet.has(code)) loi.push({ loai: "bỏ sót chỉ số", chi_tiet: code });
 
   const closing = chuan(out.closing || "");
+  const extra = unfamiliarNumber(closing, kq.ket);
+  if (extra !== undefined) loi.push({loai:"số ngoài dữ kiện", chi_tiet:"Câu kết · " + extra});
   if (kq.nhanPhieu !== MUC.BT && TU_TRAN_AN.some((re) => re.test(closing)))
     loi.push({ loai: "trấn an sai", chi_tiet: "câu kết nói mọi thứ bình thường trên phiếu bất thường" });
   for (const re of TU_CAM) { const m = closing.match(re); if (m) { loi.push({ loai: "dùng từ bị cấm", chi_tiet: `câu kết: "${m[0]}"` }); break; } }

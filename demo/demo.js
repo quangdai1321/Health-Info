@@ -1,5 +1,9 @@
 "use strict";
 const icons = {
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+ trend:'<path d="M3 3v18h18M7 15l4-5 3 2 7-8m-6 0h6v6"/>',
+ print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/>',
+ shield:'<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/>',
  play:'<path d="M7 4.8a.8.8 0 0 1 1.2-.7l12 7.2a.8.8 0 0 1 0 1.4l-12 7.2A.8.8 0 0 1 7 19.2Z" fill="currentColor" stroke="none"/>',
  stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',
  pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -74,13 +78,18 @@ function readSetting(key) {
   try { return localStorage.getItem(key) || ""; } catch { return ""; }
 }
 
+let localMode = !navigator.onLine || readSetting("HI26.mode") === "local";
+for (const button of document.querySelectorAll("[data-close]")) {
+  button.onclick = () => $(button.dataset.close).close();
+}
 function choosePage(page) {
+  if (localMode && page === "model") return;
   dungDoc();
   for (const name of ["voice", "model"]) {
     $(name + "Page").hidden = page !== name;
     $(name + "Tab").setAttribute("aria-pressed", page === name);
   }
-  if (page === "voice") cancelTest();
+  if (page === "voice") { cancelTest(); cancelLab(); }
   $("configStatus").textContent = $("testStatus").textContent = "";
 }
 
@@ -95,6 +104,7 @@ $("close").onclick = $("done").onclick = () => $("options").close();
 
 let scan, speedTest;
 function clearModels() {
+  resetLab();
   cancelTest();
   scan?.abort();
   scan = null;
@@ -128,6 +138,7 @@ $("url").onchange = () => {
 };
 $("scanModels").onclick = async () => {
   clearModels();
+  if (localMode) return;
   const request = scan = new AbortController();
   const timer = setTimeout(() => request.abort(), 6000);
   $("scanModels").disabled = true;
@@ -142,6 +153,7 @@ $("scanModels").onclick = async () => {
     if (request !== scan) return;
     const list = models.filter(m => m && typeof m.name === "string" && m.name.trim());
     list.sort((a, b) => (a.size || 0) - (b.size || 0));
+    loadModelChoices(list);
     $("installed").add(new Option("Chọn mô hình đã cài", ""));
     for (const m of list) {
       const size = m.size > 0 ? " · " + Math.round(m.size / 1e6) + " MB" : "";
@@ -168,6 +180,7 @@ function cancelTest() {
   $("benchmark").innerHTML = icon("clock") + "Đo tốc độ";
 }
 $("benchmark").onclick = async () => {
+  if (localMode || labRun) return;
   if (speedTest) return cancelTest();
   const model = $("model").value.trim();
   const url = $("url").value.trim();
@@ -220,13 +233,15 @@ function connection() {
   try { host = new URL($("url").value).hostname; } catch {}
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(host);
   $("modelName").textContent = "Ollama · " + $("model").value.trim();
-  $("destination").textContent = local ? "" : host
+  $("destination").textContent = localMode || local ? "" : host
     ? "Khi dùng AI, phiếu sẽ được gửi đến " + host + "."
     : "Kiểm tra địa chỉ Ollama trong Cài đặt.";
 }
 $("options").onclose = () => {
   dungDoc();
-  clearModels();
+  cancelLab();
+  cancelTest();
+  if (scan && $("scanModels").disabled) clearModels();
   setModel($("model").value.trim() || $("model").defaultValue);
   connection();
 };
@@ -285,16 +300,42 @@ function khoa(tat) {
   busy = tat;
   ["btVd", "btAnh", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
   $("phieu").readOnly = tat;
-  $("btHe").disabled = tat || !parsed.ket.length;
-  $("btRaw").disabled = tat || !$("phieu").value.trim();
+  const invalid = !parsed.ket.length || new Set(parsed.ket.map(k => k.code)).size !== parsed.ket.length;
+  for (const id of ["btLocal", "btHe", "printPanel"]) $(id).disabled = tat || invalid;
+  for (const id of ["compare", "localMode", "aiMode"]) $(id).disabled = tat;
+  $("btAnh").disabled = tat || localMode;
+  $("btRaw").disabled = localMode || tat || !$("phieu").value.trim();
 }
+
+function setLocalMode(enabled, persist = true) {
+  if (busy) return;
+  if (persist) saveSetting("HI26.mode", enabled ? "local" : "ai");
+  localMode = enabled;
+  resetResults();
+  $("localMode").setAttribute("aria-pressed", enabled);
+  $("aiMode").setAttribute("aria-pressed", !enabled);
+  for (const id of ["btHe", "btRaw", "modelLine", "btAnh", "modelTab"]) $(id).hidden = enabled;
+  $("btLocal").hidden = $("localHint").hidden = !enabled;
+  if (enabled) {
+    clearModels();
+    $("giong").value = "trinhduyet";
+    $("ttAnh").textContent = "";
+    clearImage();
+  }
+  $("giong").disabled = enabled;
+  listVoices();
+  connection();
+  khoa(false);
+}
+$("localMode").onclick = () => setLocalMode(true);
+$("aiMode").onclick = () => setLocalMode(false);
 
 function resetResults() {
   dungDoc();
   ketQuaCuoi = null;
   lichSuHoi = [];
   traLoiBangGiong = false;
-  if (dangNghe) dangNghe.abort();
+  if (dangNghe) { dangNghe.onresult = null; dangNghe.abort(); }
   ["rawPanel", "systemPanel", "hangDoc", "khungHoi"].forEach(id => { $(id).hidden = true; });
   ["raw", "he", "baocao", "tt", "tinNhan", "ttDoc", "ttHoi"].forEach(id => { $(id).textContent = ""; });
   $("cauHoi").value = "";
@@ -316,6 +357,9 @@ function preview() {
   dat($("rejected"), tuChoi.length
     ? `<details class="canh" open><summary>Bỏ qua ${tuChoi.length} dòng khi xếp mức</summary>` +
       tuChoi.map(x => `<div>${thoat(x.dong)} — ${thoat(x.ly_do)}</div>`).join("") + "</details>" : "");
+  if (new Set(nhan.map(k => k.code)).size !== nhan.length) {
+    $("rejected").insertAdjacentHTML("beforeend", '<p class="canh">Mã chỉ số bị trùng. Giữ một dòng cho mỗi mã trước khi giải thích, nghe và in.</p>');
+  }
   drawTable();
   khoa(false);
 }
@@ -342,6 +386,7 @@ function dongHo(nhan) {
 
 // ---------------------------------------------------- hoi thang AI
 $("btRaw").onclick = async () => {
+  if (localMode) return;
   khoa(true);
   $("rawPanel").hidden = false;
   $("rawModel").textContent = $("model").value;
@@ -365,11 +410,33 @@ $("btRaw").onclick = async () => {
 };
 
 // ---------------------------------------------------- chay he thong
+function showSystem(local) {
+  $("systemPanel").hidden = false;
+  $("localResultNote").hidden = !local;
+  $("aiResultNote").hidden = local;
+  $("resultTitle").textContent = local ? "Giải thích theo luật" : "Hệ thống 4 tầng";
+}
+
+$("btLocal").onclick = () => {
+  if (!localMode || $("btLocal").disabled) return;
+  resetResults();
+  showSystem(true);
+  const out = banMau(parsed);
+  ketQuaCuoi = { kq: parsed, out };
+  const skipped = tang1($("phieu").value).tuChoi.length;
+  const note = skipped ? `<div class="canh">Đã bỏ qua ${skipped} dòng. Chỉ xem các chỉ số nhận diện được.</div>` : "";
+  dat($("he"), note + out.items.map((item, i) =>
+    `<div class="${parsed.ket[i].muc}"><b>${thoat(item.code.replace("_PCT", "%").replace("_ABS", "#"))}</b> · ${thoat(item.explanation)}</div>`
+  ).join(""));
+  $("hangDoc").hidden = !currentVoice();
+  $("systemPanel").scrollIntoView({block:"start"});
+};
 $("btHe").onclick = async () => {
+  if (localMode || $("btHe").disabled) return;
   dungDoc();
   ketQuaCuoi = null;
   khoa(true);
-  $("systemPanel").hidden = false;
+  showSystem(false);
   $("systemModel").textContent = $("model").value;
   $("hangDoc").hidden = $("khungHoi").hidden = true;
   dat($("he"), "Đang gọi Ollama…");
@@ -433,7 +500,7 @@ function clearImage() {
   dat($("xemAnh"), "");
 }
 async function quetAnh(file) {
-  if (busy || !file) return;
+  if (busy || localMode || !file) return;
   khoa(true);
   clearImage();
   $("ttAnh").textContent = "Đang tải thư viện đọc ảnh…";
@@ -487,7 +554,7 @@ for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
   });
 }
 document.addEventListener("paste", e => {
-  if ($("options").open || e.target.tagName === "INPUT") return;
+  if (localMode || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
   const image = [...(e.clipboardData?.items || [])].find(item => item.type.startsWith("image/"));
   if (image) { e.preventDefault(); quetAnh(image.getAsFile()); }
 });
@@ -517,7 +584,7 @@ function voiceUI() {
   $("deviceVoice").hidden = google;
   $("geminiKey").hidden = $("geminiVoice").hidden = !google;
   $("sampleVoice").disabled = !google && !voice;
-  $("voiceHint").textContent = google
+  $("voiceHint").textContent = localMode ? "Chế độ Tại máy chỉ dùng Piper và giọng tiếng Việt có sẵn trên thiết bị." : google
     ? "Gemini gửi văn bản đến Google. Chỉ dùng dữ liệu đã ẩn danh. Khóa vừa nhập chỉ dùng cho phiên này."
     : !voice ? "Chưa tìm thấy giọng Việt. Bạn vẫn có thể nghe tóm tắt bằng Piper, hoặc chọn Gemini để đọc toàn văn."
     : voice.localService ? "Giọng tiếng Việt được cung cấp trên thiết bị này."
@@ -528,7 +595,7 @@ function voiceUI() {
 function listVoices() {
   const select = $("localVoice");
   const wanted = select.value || readSetting("HI26.voice");
-  const voices = giongViet();
+  const voices = giongViet().filter(v => !localMode || v.localService);
   select.replaceChildren();
   for (const v of voices) {
     select.add(new Option(v.name + (v.localService ? " · Tại máy" : " · Trực tuyến"), v.voiceURI));
@@ -551,7 +618,8 @@ for (const id of ["giong", "localVoice", "giongGemini"]) {
 }
 
 // Chỉ đọc tệp tùy chọn trên máy phát triển, không yêu cầu khóa trên Vercel.
-if (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname)) {
+if (document.documentElement.dataset.build === "source" &&
+    (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
   const script = document.createElement("script");
   script.src = "khoa.js";
   script.onload = () => {
@@ -580,7 +648,7 @@ function themTin(ai, chu, ghiChu) {
 
 async function guiCauHoi() {
   const h = $("cauHoi").value.trim();
-  if (!h || !ketQuaCuoi || busy) return;
+  if (localMode || !h || !ketQuaCuoi || busy) return;
   $("cauHoi").value = "";
   themTin("nguoi", h);
   khoa(true);
@@ -613,6 +681,7 @@ const MayNghe = window.SpeechRecognition || window.webkitSpeechRecognition;
 let dangNghe = null;
 
 $("btMic").onclick = () => {
+  if (localMode) return;
   if (dangNghe) { dangNghe.stop(); return; }
   if (!MayNghe) {
     $("ttHoi").textContent = "Trình duyệt này không nghe được giọng nói. Dùng Chrome hoặc Edge.";
@@ -669,6 +738,7 @@ async function docChu(chu, previewVoice = false) {
   };
   try {
     if ($("giong").value === "gemini") {
+      if (localMode) return done("Chế độ tại máy đã tắt giọng trực tuyến.");
       const key = $("khoaGemini").value.trim();
       if (!key) return done("Nhập khóa Gemini trong phần Giọng đọc để nghe.");
       say("Đang kết nối Gemini…");
@@ -676,7 +746,7 @@ async function docChu(chu, previewVoice = false) {
       if (!result.boQua) say("Đang đọc bằng Gemini.");
     } else {
       const voice = currentVoice();
-      if (!voice) return done("Máy chưa có giọng Việt. Hãy dùng Nghe tóm tắt hoặc chọn giọng khác.");
+      if (!voice || (localMode && !voice.localService)) return done("Máy chưa có giọng Việt. Hãy dùng Nghe tóm tắt hoặc chọn giọng khác.");
       say("Đang đọc bằng " + voice.name + ".");
       docBangTrinhDuyet(chu, voice, done);
     }
@@ -711,10 +781,13 @@ function veBaoCao(r, nhatKy, mucChung) {
   html += r.dungBanMau
     ? `<div class="canh">Sau ${r.lan} lần thử, hệ thống dùng bản mẫu cố định.</div>`
     : `<div class="ok"><b>Phản hồi đạt kiểm tra ở lần sinh thứ ${r.lan}.</b><br>
-       Đúng chiều cao thấp · không nói ngược · không từ cấm · không bịa chỉ số · không bỏ sót · câu kết không trấn an sai.</div>`;
+       Đã kiểm tra mã chỉ số, số liệu và một số cách diễn đạt. Hãy đối chiếu với phiếu gốc.</div>`;
   html += `<div class="nho" style="margin-top:8px">Mức chung do luật quyết định: <b>${mucChung}</b>.
      Thời gian gọi mô hình: ${r.giay.toFixed(1).replace(".", ",")} giây.</div></details>`;
   dat($("baocao"), html);
 }
 
 preview();
+setLocalMode(localMode, false);
+initComparison();
+initLab();

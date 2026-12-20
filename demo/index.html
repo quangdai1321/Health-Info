@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-build="source">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192a48">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <title>HealthInfo · Diễn giải xét nghiệm máu</title>
   <meta name="description" content="Thử phân loại các chỉ số công thức máu và so sánh hai cách diễn giải với AI trong nghiên cứu HEALTHINFO IV.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
@@ -17,20 +20,24 @@
     <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
     <nav aria-label="Điều hướng">
       <a href="#phieu" aria-current="page">Diễn giải CBC</a>
+      <button id="compare" aria-haspopup="dialog">So sánh phiếu</button>
       <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo thực nghiệm <i data-icon="external"></i></a>
     </nav>
     <div class="inline tools">
+      <button id="appState" aria-label="Cài ứng dụng và kiểm tra ngoại tuyến" aria-haspopup="dialog">
+        <i data-icon="download"></i><span id="appLabel">Ứng dụng</span>
+      </button>
       <button class="icon" id="theme" aria-label="Đổi giao diện"></button>
-      <button id="settings"><i data-icon="settings"></i>Cài đặt</button>
+      <button id="settings" aria-label="Cài đặt"><i data-icon="settings"></i>Cài đặt</button>
     </div>
   </div>
 </header>
 <main class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V2</div>
     <h1>Diễn giải xét&nbsp;nghiệm máu</h1>
-    <p>Luật phân loại từng chỉ số. AI viết lời giải thích.</p>
+    <p>Xem kết quả theo luật tại máy hoặc dùng AI để diễn giải.</p>
   </section>
 
   <div class="workspace">
@@ -57,11 +64,17 @@
       <input type="file" id="fileAnh" accept="image/*" hidden>
       <p id="ttAnh" role="status"></p>
       <div id="xemAnh"></div>
+      <div class="segmented mode" role="group" aria-label="Chọn cách diễn giải">
+        <button id="localMode" aria-pressed="false"><i data-icon="shield"></i>Tại máy</button>
+        <button id="aiMode" aria-pressed="true"><i data-icon="stars"></i>Dùng AI</button>
+      </div>
       <div class="actions">
+        <button class="primary" id="btLocal" hidden><i data-icon="file"></i>Giải thích theo luật</button>
         <button class="primary" id="btHe"><i data-icon="layers"></i>Chạy hệ thống 4 tầng</button>
         <button id="btRaw"><i data-icon="stars"></i>Hỏi thẳng AI</button>
       </div>
-      <p class="model"><i data-icon="cpu"></i><span id="modelName"></span></p>
+      <p class="model" id="modelLine"><i data-icon="cpu"></i><span id="modelName"></span></p>
+      <p id="localHint" hidden>Chỉ xử lý văn bản trong trình duyệt. Mở Dùng AI để quét ảnh và kết nối Ollama.</p>
       <p id="destination"></p>
       <p id="tt" role="status"></p>
     </section>
@@ -94,7 +107,9 @@
       </div>
       <div id="rejected"></div>
       <div id="docphieu"></div>
-      <p class="research">Phân loại theo quy tắc nghiên cứu, không dùng để chẩn đoán.</p>
+      <div class="row research"><span>Phân loại theo quy tắc nghiên cứu, không dùng để chẩn đoán.</span>
+        <button class="quiet" id="printPanel"><i data-icon="print"></i>In phiếu</button>
+      </div>
     </section>
   </div>
 
@@ -105,8 +120,9 @@
       <div class="kq" id="raw" role="status"></div>
     </section>
     <section class="card result" id="systemPanel" hidden>
-      <h2><i data-icon="layers"></i>Hệ thống 4 tầng</h2>
-      <p>Đọc phiếu, xếp mức theo luật, gọi <b id="systemModel"></b> và kiểm tra nội dung.</p>
+      <h2><i data-icon="layers"></i><span id="resultTitle">Hệ thống 4 tầng</span></h2>
+      <p id="localResultNote" hidden>Bản mẫu từ các chỉ số đã nhận diện. Không gọi mô hình AI.</p>
+      <p id="aiResultNote">Đọc phiếu, xếp mức theo luật, gọi <b id="systemModel"></b> và kiểm tra nội dung.</p>
       <div class="kq" id="he" role="status"></div>
       <div id="baocao"></div>
       <div class="hangnut" id="hangDoc" hidden>
@@ -134,6 +150,50 @@
     <p>HI26-0013 &nbsp; · &nbsp; Trương Quang Đại, Võ Hoàng Khang &nbsp; · &nbsp; HUTECH</p>
   </footer>
 </main>
+
+<dialog id="appDialog" aria-labelledby="appTitle">
+  <div class="row heading">
+    <h2 id="appTitle"><i data-icon="download"></i>HealthInfo trên máy</h2>
+    <button class="icon" aria-label="Đóng" data-close="appDialog"><i data-icon="close"></i></button>
+  </div>
+  <div class="statusNote" id="cacheDetails" role="status"></div>
+  <p>Bản ngoại tuyến gồm giao diện, bộ luật, giọng Piper và báo cáo thực nghiệm. Bộ nhớ đệm của ứng dụng chỉ giữ các tệp này.</p>
+  <h3>Chế độ tại máy</h3>
+  <p>Nhập văn bản, xem giải thích theo luật, so sánh hai phiếu, nghe tóm tắt và in. Chế độ này tắt quét ảnh, micro, Ollama và giọng trực tuyến.</p>
+  <h3 id="installTitle">Cài ứng dụng</h3>
+  <p id="installHelp">Trong trình duyệt hỗ trợ, mở trình đơn và chọn cài ứng dụng hoặc thêm vào màn hình chính. Trên iPhone, mở Chia sẻ trong Safari.</p>
+  <div class="hangnut">
+    <button class="primary" id="installApp" hidden><i data-icon="download"></i>Cài HealthInfo</button>
+    <button id="refreshApp" hidden>Kiểm tra bản mới</button>
+  </div>
+  <p id="pendingNotice" hidden>Bản mới đã sẵn sàng. Tải lại sẽ xóa phiếu đang nhập.</p>
+  <p id="upgradeNote" role="status"></p>
+</dialog>
+
+<dialog id="comparison" aria-labelledby="compareTitle">
+  <div class="row heading">
+    <h2 id="compareTitle"><i data-icon="trend"></i>So sánh hai phiếu</h2>
+    <button class="icon" aria-label="Đóng so sánh" data-close="comparison"><i data-icon="close"></i></button>
+  </div>
+  <p>Dùng hai phiếu đã ẩn danh của cùng một người. Bảng tính chênh lệch sau khi đổi về cùng đơn vị. Đóng cửa sổ sẽ xóa phiếu trước.</p>
+  <div class="compareInputs">
+    <div>
+      <div class="row"><label for="previous">Lần trước</label><button class="quiet" id="previousSample">Điền mẫu</button></div>
+      <textarea id="previous" spellcheck="false" autocomplete="off" placeholder="WBC 7.2 G/L&#10;HGB 14.6 g/dL&#10;PLT 265 G/L"></textarea>
+    </div>
+    <div>
+      <div class="row"><label for="currentPanel">Lần này</label><small>Từ ô nhập</small></div>
+      <textarea id="currentPanel" readonly spellcheck="false" autocomplete="off"></textarea>
+    </div>
+  </div>
+  <p id="pairStatus" role="status"></p>
+  <div id="pairTable"></div>
+  <div class="row compareEnd">
+    <small>Mức thay đổi chỉ thể hiện chênh lệch số đo.</small>
+    <button id="printPair" disabled><i data-icon="print"></i>In so sánh</button>
+  </div>
+</dialog>
+<section id="printSheet" hidden></section>
 
 <dialog id="options" aria-labelledby="optionsTitle">
   <div class="row heading">
@@ -213,7 +273,19 @@
   </div>
   <p>Đo một lần với 3 chỉ số giả lập gửi tới máy chủ trên. Thời gian có thể gồm cả lúc nạp mô hình.</p>
   <div id="timings" role="status"></div>
-  <details class="setup">
+  <details class="setup" id="lab">
+    <summary>So sánh tốc độ nhiều mô hình</summary>
+    <p>Chọn 2–4 mô hình đã cài. Mỗi mô hình chạy lần lượt 3 phiếu giả lập, không dùng nội dung trong ô nhập.</p>
+    <div id="modelChoices"></div>
+    <div class="hangnut">
+      <button id="runLab" class="primary" disabled>Chạy so sánh</button>
+      <button id="stopLab" hidden>Dừng</button>
+    </div>
+    <p id="labStatus" role="status"></p>
+    <div id="labTable"></div>
+    <button id="applyModel" hidden></button>
+  </details>
+  <details class="setup" id="connectionHelp">
     <summary>Thiết lập kết nối Ollama</summary>
   <div class="hangnut">
     <button id="btThang">Gọi thẳng cổng 11434</button>
@@ -231,6 +303,9 @@
 <script src="giong_doc.js"></script>
 <script src="hoi_dap.js"></script>
 <script src="player.js"></script>
+<script src="models.js"></script>
+<script src="compare.js"></script>
 <script src="demo.js"></script>
+<script src="offline.js"></script>
 </body>
 </html>

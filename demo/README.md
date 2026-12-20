@@ -1,10 +1,37 @@
-# Trang demo — Diễn giải kết quả xét nghiệm máu có ràng buộc theo luật
+# HealthInfo Demo V2 — Diễn giải công thức máu
 
 [Mở bản demo](https://health-info-demo.vercel.app/) hoặc xem [báo cáo thực nghiệm](https://health-info-demo.vercel.app/reports/index.html).
 
 Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
 Chỉ dùng dữ liệu đã ẩn danh. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+## Dùng ngoại tuyến
+
+Mở trang bằng HTTPS hoặc localhost khi có mạng. Đợi nhãn **Sẵn sàng ngoại tuyến**
+trên thanh đầu trang. Trên màn hình nhỏ, bấm biểu tượng tải xuống để kiểm tra.
+Có thể bấm **Cài HealthInfo** khi trình duyệt hỗ trợ hoặc tiếp tục dùng thẻ web.
+Mở lại cùng địa chỉ trong cùng hồ sơ trình duyệt. Sau khi xóa dữ liệu trang hoặc
+khi trình duyệt thu hồi bộ nhớ, cần mở trang khi có mạng để tải lại.
+
+- **Tại máy** dùng quy tắc có sẵn để giải thích các dòng nhận diện được. Chế độ này
+  tắt quét ảnh, micro, Ollama, Gemini và giọng trực tuyến. Ứng dụng chọn chế độ này
+  khi mở trang mà trình duyệt báo mất mạng. Có thể bật **Dùng AI** để kết nối Ollama
+  đã cài trên máy. Kiểm tra địa chỉ máy chủ trước khi gửi.
+- **So sánh phiếu** dùng phiếu đang nhập và một phiếu trước dán vào hộp thoại.
+  Chỉ so sánh mã xuất hiện đúng một lần trên cả hai phiếu sau khi chuẩn hóa.
+  Mã thiếu, mã trùng và dòng bị từ chối được báo riêng. Đóng hộp thoại để xóa phiếu trước.
+- **In phiếu** và **In so sánh** in các chỉ số đã nhận. Dữ liệu nhập thô, ảnh và văn bản
+  mô hình không được đưa vào bản in. Tệp do người dùng lưu hoặc in nằm ngoài quản lý của ứng dụng.
+
+Bộ nhớ đệm ngoại tuyến lưu cố định các tệp giao diện, giọng Piper, bộ luật và báo cáo
+nghiên cứu công khai. Danh sách tệp nằm trong `build.mjs`. Mã xử lý yêu cầu nằm trong
+`sw-template.js`. Các tùy chọn như chế độ, giọng, tốc độ và địa chỉ Ollama có thể được
+nhớ trong trình duyệt. Ứng dụng không tạo hồ sơ bệnh nhân. Phiếu hiện tại không được
+khôi phục khi tải lại. Khi có phiên bản mới, bấm **Bản mới** để cập nhật sau khi
+hoàn tất thao tác đang làm.
+
+## Kết nối AI
 
 Hai nút AI gọi máy chủ Ollama trong **Cài đặt**. **Hỏi thẳng AI** gửi nguyên văn phiếu.
 **Chạy hệ thống 4 tầng** gửi các chỉ số đã nhận dạng và kết luận theo luật để mô hình diễn giải.
@@ -14,12 +41,11 @@ trang xóa các phản hồi và lịch sử hỏi đáp cũ.
 ## Cách 1 — chạy tại chỗ (khuyên dùng khi báo cáo)
 
 ```bash
-ollama serve                 # hoặc mở Ollama từ khay hệ thống
 node demo/build.mjs          # từ thư mục gốc của repo
 python -m http.server 8000 --bind 127.0.0.1 --directory demo/public
 ```
 
-Mở `http://localhost:8000`. Chạy lại lệnh build khi chỉnh giao diện hoặc báo cáo.
+Mở `http://localhost:8000`. Nếu dùng AI, khởi động Ollama riêng bằng `ollama serve`. Chạy lại lệnh build khi chỉnh giao diện hoặc báo cáo.
 Có thể mở trực tiếp `demo/index.html` để xem bảng chỉ số và báo cáo mà không cần Node.js.
 
 ## Cách 2 — deploy lên Vercel
@@ -88,8 +114,8 @@ hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trê
 ## Nghe tóm tắt bằng Piper
 
 Bấm **Nghe tóm tắt** ngay dưới bảng đếm chỉ số trên Vercel hoặc localhost. Không cần chạy
-Ollama hay cài giọng Việt. Lần nghe đầu, trình duyệt lấy cùng một tệp `piper-vi.mp3`
-(khoảng 404 kB) cho mọi phiếu. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
+Ollama hay cài giọng Việt. Bản V2 tải trước tệp `piper-vi.mp3` (khoảng 404 kB) cùng các tệp ngoại tuyến.
+Mọi phiếu đều dùng chung tệp âm thanh này. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
 Khi mở thẳng bằng `file://`, trình duyệt có thể cấm tải tệp. Hãy dùng máy chủ localhost ở trên.
 
 Trình phát ghép tên các chỉ số theo nhóm cao, thấp và tóm tắt nhóm trong khoảng.
@@ -136,6 +162,15 @@ Bấm **Tìm mô hình đã cài** để lấy danh sách qua [GET /api/tags](ht
 tới máy chủ đã chọn với mẫu giả lập cố định gồm WBC, HGB và PLT. Trình duyệt ghi lại
 tối đa năm lần đo gần nhất, bao gồm cả thời gian nạp mô hình nếu có. Mỗi lần có giới hạn
 90 giây. Bấm **Dừng đo** để hủy chờ. Máy chủ có thể tiếp tục công việc đã nhận.
+
+Để thử nhiều mô hình, bấm **Tìm mô hình đã cài**, mở **So sánh tốc độ nhiều mô hình**
+rồi chọn 2–4 tên từ máy chủ. Bấm **Chạy so sánh**. Mỗi mô hình chạy tuần tự ba phiếu
+giả lập có cùng các mã WBC, HGB và PLT. Mỗi yêu cầu chờ tối đa 90 giây. Cột trung vị
+chỉ có giá trị khi máy chủ phản hồi đủ ba lượt. Một lượt đạt cần đầu ra có cấu trúc,
+qua các bộ lọc của demo và có cách diễn đạt khớp hướng của từng chỉ số. Đây là kiểm tra
+chuỗi theo luật, có thể bỏ sót lỗi hoặc loại nhầm. Phần gợi ý chọn trung vị thấp nhất
+trong các mô hình đạt cả ba lượt. Cần bấm **Dùng** để thay đổi mô hình. Đóng cài đặt sẽ
+hủy lượt đo đang chạy.
 
 Khi đánh giá, tách lần nạp đầu khỏi các lần tiếp theo và xem cả lỗi định dạng lẫn tỷ lệ
 qua kiểm tra. Một mẫu nhỏ chỉ giúp thử kết nối và tốc độ. Ba mô hình nhẹ chưa được
@@ -202,11 +237,19 @@ như `HGB 14`. Trang sẽ báo dòng bị bỏ qua ngay phía trên bảng.
 một phiếu, tùy mô hình có phải viết lại hay không. Lần gọi đầu tiên sau khi bật Ollama lâu
 hơn vì mô hình phải nạp vào bộ nhớ, nên **hãy chạy thử một lần trước khi lên trình bày**.
 
+## Kiểm thử
+
+Chạy `node --test tests/demo.test.mjs` tại thư mục gốc. Để kiểm tra chế độ ngoại tuyến,
+chạy `node demo/build.mjs` rồi `python tests/check_demo_offline.py` trong môi trường
+có Playwright và Chrome. Bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu tổng hợp.
+
 ## File
 
 | File | Nội dung |
 |---|---|
 | `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
+| `offline.js`, `manifest.webmanifest`, `sw-template.js` | Cài ứng dụng, cập nhật và mở ngoại tuyến |
+| `compare.js`, `models.js` | So sánh phiếu, in và đo nhiều mô hình |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
 | `player.js`, `piper-vi.mp3` | Ghép tóm tắt bằng giọng nữ Piper |
 | `giong_doc.js` | Điều khiển âm thanh và đọc toàn văn |
