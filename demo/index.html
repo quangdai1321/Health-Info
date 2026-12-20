@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="vi" data-build="source" data-rules="CBC-v3">
+<html lang="vi" data-build="source" data-rules="CBC-v3" data-labs="LAB-v4">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo V3 · Diễn giải xét nghiệm máu</title>
-  <meta name="description" content="Thử phân loại các chỉ số công thức máu và so sánh hai cách diễn giải với AI trong nghiên cứu HEALTHINFO IV.">
+  <title>HealthInfo V4 · Phiếu xét nghiệm</title>
+  <meta name="description" content="Tra cứu 200 chỉ số, đối chiếu phiếu theo nhóm và xem lịch sử xét nghiệm tại máy.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
   <link rel="stylesheet" href="records.css">
+  <link rel="stylesheet" href="labs.css">
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem("HI26.theme") || "light"; } catch {}
   </script>
@@ -20,7 +21,7 @@
   <div class="wrap row">
     <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
     <nav aria-label="Điều hướng">
-      <a id="cbcLink" href="#phieu" aria-current="page">Diễn giải CBC</a>
+      <a id="cbcLink" href="#phieu" aria-current="page">Xét nghiệm</a>
       <a id="recordsLink" href="#records">Hồ sơ</a>
       <button id="compare" aria-haspopup="dialog">So sánh phiếu</button>
       <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo<span class="nav-long"> thực nghiệm</span> <i data-icon="external"></i></a>
@@ -37,9 +38,9 @@
 <main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V3</div>
-    <h1>Diễn giải xét&nbsp;nghiệm máu</h1>
-    <p>Xem kết quả theo luật tại máy hoặc dùng AI để diễn giải.</p>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4</div>
+    <h1>Đọc phiếu xét&nbsp;nghiệm</h1>
+    <p>200 chỉ số · 18 nhóm xét nghiệm · Đọc tóm tắt bằng tiếng Việt</p>
   </section>
 
   <div class="workspace">
@@ -49,7 +50,7 @@
         <button id="btVd" title="Đổi sang phiếu mẫu tiếp theo"><i data-icon="shuffle"></i>Đổi mẫu</button>
       </div>
       <a class="jump" href="#summary">Xem bảng chỉ số <i data-icon="down"></i></a>
-      <p id="hint">Mỗi dòng gồm tên chỉ số, giá trị và đơn vị.</p>
+      <p id="hint">Mỗi dòng gồm tên, kết quả, đơn vị và khoảng nếu có.</p>
       <div class="editor" id="editor">
         <div id="lines" aria-hidden="true"></div>
         <textarea id="phieu" wrap="off" spellcheck="false" autocorrect="off" autocomplete="off"
@@ -59,6 +60,24 @@
           <button class="quiet" id="clear"><i data-icon="trash"></i>Xóa hết</button>
         </div>
       </div>
+      <div class="lab-links">
+        <button id="catalogOpen"><i data-icon="layers"></i>Danh mục <b>200</b></button>
+        <button id="mixedSample"><i data-icon="file"></i>Mẫu đa nhóm</button>
+      </div>
+      <details id="rangeOptions">
+        <summary>Khoảng tham chiếu theo cơ sở</summary>
+        <p>Chỉ dùng dữ liệu giả lập. Nhập khoảng trên từng dòng trong ngoặc vuông, ví dụ <b>GLU 5.2 mmol/L [4–6]</b>. Khoảng trên phiếu được ưu tiên.</p>
+        <div class="lab-context">
+          <label>Cơ sở<input id="labSite" maxlength="20" placeholder="PK01" autocomplete="off"></label>
+          <label>Tuổi (năm)<input type="number" id="labAge" min="0" max="130" autocomplete="off"></label>
+          <label>Giới tính<select id="labSex"><option value="">Chung</option><option value="F">Nữ</option><option value="M">Nam</option></select></label>
+        </div>
+        <label>Cấu hình của cơ sở cho phiếu này
+          <textarea id="labRanges" rows="3" spellcheck="false" placeholder="PK01|F|18|40|GLU|mmol/L|4-6" autocomplete="off"></textarea>
+        </label>
+        <p>Mỗi dòng gồm mã cơ sở, giới tính (M, F hoặc *), tuổi từ, tuổi đến, mã chỉ số, đơn vị và khoảng. Dùng dấu | để phân cách. Các số ví dụ chỉ để thử giao diện.</p>
+        <button id="clearConfig" class="quiet">Xóa cấu hình</button>
+      </details>
       <button id="btAnh" aria-describedby="ttAnh">
         <i data-icon="scan"></i>
         <span>Quét ảnh phiếu<small>Kéo thả ảnh hoặc dán bằng Ctrl + V</small></span>
@@ -109,6 +128,19 @@
       </div>
       <div id="rejected"></div>
       <div id="docphieu"></div>
+      <div id="labView" hidden>
+        <div class="row lab-heading"><h2 id="labOverview"><i data-icon="layers"></i>Phiếu đa nhóm</h2>
+          <select id="labFilter" aria-label="Lọc nhóm xét nghiệm"></select>
+        </div>
+        <div id="labStats" role="status"></div>
+        <div class="inline visit-voice"><button class="quiet" id="labListen"><i data-icon="play"></i>Nghe theo nhóm</button>
+          <small id="labCaption" role="status">Piper · Tiếng Việt tại máy</small></div>
+        <div id="labErrors" role="alert"></div>
+        <label class="rec-check" id="rangeCheck"><input type="checkbox" id="rangeConfirmed">Tôi đã đối chiếu đơn vị và khoảng tham chiếu với phiếu gốc hoặc cấu hình của cơ sở.</label>
+        <div id="labItems"></div>
+        <p id="labNotice" role="status"></p>
+        <p class="lab-foot">Chỉ đối chiếu với khoảng đã xác nhận. Kết quả định tính được giữ nguyên. Phiếu đa nhóm không gửi cho AI.</p>
+      </div>
       <div class="row research"><span>Bản nghiên cứu, không dùng để chẩn đoán.</span>
         <div class="inline save-tools">
           <button class="quiet" id="printPanel"><i data-icon="print"></i>In nháp</button>
@@ -151,7 +183,7 @@
     </section>
   </div>
   <footer>
-    <p><i data-icon="info"></i> Chỉ nhập dữ liệu đã ẩn danh. Kiểm tra địa chỉ Ollama trước khi dùng AI.</p>
+    <p><i data-icon="info"></i> Chỉ nhập dữ liệu giả lập. Kiểm tra địa chỉ Ollama trước khi dùng AI.</p>
     <p>HI26-0013 &nbsp; · &nbsp; Trương Quang Đại, Võ Hoàng Khang &nbsp; · &nbsp; HUTECH</p>
   </footer>
 </main>
@@ -159,7 +191,7 @@
 <main id="records" class="wrap" hidden>
   <div class="row rec-title">
     <div>
-      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V3</div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4</div>
       <h1>Hồ sơ xét nghiệm</h1>
       <p id="storageLabel"></p>
     </div>
@@ -217,6 +249,18 @@
   </div>
   <footer><p>Chỉ dùng mã ẩn danh và dữ liệu giả lập. Luồng duyệt mô phỏng, chưa xác minh danh tính bác sĩ.</p></footer>
 </main>
+
+<dialog id="catalogDialog" aria-labelledby="catalogTitle">
+  <div class="row heading"><h2 id="catalogTitle"><i data-icon="layers"></i>Danh mục xét nghiệm</h2>
+    <button id="catalogClose" class="icon" aria-label="Đóng"><i data-icon="close"></i></button></div>
+  <p>Chọn chỉ số để thêm mã vào phiếu. Dùng mã U- cho nước tiểu. Mã PCT là thể tích khối tiểu cầu, PROCAL là Procalcitonin.</p>
+  <div class="catalog-controls">
+    <input id="catalogFind" type="search" placeholder="Tìm tên, mã hoặc bí danh…" aria-label="Tìm xét nghiệm" autocomplete="off">
+    <select id="catalogGroup" aria-label="Chọn nhóm xét nghiệm"></select>
+  </div>
+  <small id="catalogCount" role="status"></small>
+  <div id="catalogList"></div>
+</dialog>
 
 <dialog id="recDialog" aria-labelledby="recDialogTitle">
   <div class="row heading"><h2 id="recDialogTitle"></h2>
@@ -385,6 +429,9 @@
 <script src="compare.js"></script>
 <script src="clinic.js"></script>
 <script src="vault.js"></script>
+<script src="labs.js"></script>
+<script src="export.js"></script>
+<script src="lab-ui.js"></script>
 <script src="demo.js"></script>
 <script src="records.js"></script>
 <script src="offline.js"></script>

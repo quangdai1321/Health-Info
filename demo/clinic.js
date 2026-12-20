@@ -26,7 +26,14 @@ const Clinic = (() => {
     return profile;
   }
 
-  function parse(text) {
+  function parse(text, config = {}) {
+    if (typeof Lab !== "undefined" && (config.force || Lab.extended(text))) {
+      const {items,errors} = Lab.parse(text,config);
+      if (errors.length) throw new Error(errors[0]);
+      if (!items.length) throw new Error("Nhập ít nhất một chỉ số hợp lệ.");
+      if (!config.confirmed && items.some(k => k.ref)) throw new Error("Cần xác nhận khoảng tham chiếu trước khi lưu.");
+      return {items,level:"multi"};
+    }
     const {nhan, tuChoi} = tang1(text);
     if (tuChoi.length) throw new Error(`Cần sửa ${tuChoi.length} dòng chưa nhận diện được trước khi lưu.`);
     if (!nhan.length) throw new Error("Nhập ít nhất một chỉ số hợp lệ.");
@@ -48,7 +55,7 @@ const Clinic = (() => {
   const visitId = () => crypto.randomUUID?.() ||
     Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
 
-  function save(profile, {id, date, text, rule, submit = false, ai = null}, at = new Date().toISOString()) {
+  function save(profile, {id, date, text, rule, submit = false, ai = null, config = {}}, at = new Date().toISOString()) {
     if (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
         new Date(date).toISOString().slice(0,10) !== date || date > today()) {
       throw new Error("Chọn ngày xét nghiệm hợp lệ đến hôm nay.");
@@ -56,12 +63,13 @@ const Clinic = (() => {
     const old = id && profile.visits.find(v => v.id === id);
     if (id && !old) throw new Error("Không tìm thấy phiếu cần sửa.");
     if (old && !["draft","returned"].includes(old.status)) throw new Error("Phiếu đang chờ hoặc đã duyệt không thể sửa trực tiếp.");
-    const { items, level } = parse(text);
-    const same = data => JSON.stringify(data.map(i => [i.code,i.gt,i.dv]).sort());
+    const { items, level } = parse(text,config);
+    const same = data => JSON.stringify(data.map(i => [i.code,i.qual ?? i.gt,i.dv]).sort());
     if (profile.visits.some(v => v.id !== id && v.date === date && same(v.items) === same(items))) {
       throw new Error("Hồ sơ đã có phiếu trùng ngày và trùng số đo.");
     }
-    let source = "Mẫu theo luật";
+    let source = level === "multi" ? "Phiếu đa nhóm" : "Mẫu theo luật";
+    if (level === "multi" && ai) throw new Error("Chỉ dùng AI với công thức máu theo bộ luật nghiên cứu.");
     if (ai) {
       const expected = tang2(tang1(text).nhan);
       const answer = structuredClone(ai.out);
@@ -112,7 +120,7 @@ const Clinic = (() => {
     return profile.visits
       .filter(v => !approvedOnly || printable(v))
       .map(v => ({ visit:v, item:v.items.find(k => k.code === code) }))
-      .filter(p => p.item)
+      .filter(p => p.item && Number.isFinite(p.item.gt))
       .sort((a,b) => a.visit.date.localeCompare(b.visit.date) ||
         a.visit.history[0].at.localeCompare(b.visit.history[0].at));
   }

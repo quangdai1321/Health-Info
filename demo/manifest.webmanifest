@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "HealthInfo V3 · Diễn giải xét nghiệm máu",
+  "name": "HealthInfo V4 · Phiếu xét nghiệm",
   "short_name": "HealthInfo",
   "lang": "vi",
-  "description": "Đọc công thức máu, theo dõi lịch sử chỉ số và duyệt phiếu tại máy.",
+  "description": "Đọc phiếu đa nhóm, theo dõi lịch sử chỉ số và duyệt phiếu tại máy.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

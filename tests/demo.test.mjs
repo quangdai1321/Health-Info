@@ -259,3 +259,102 @@ test("Diễn giải AI phải qua kiểm tra lại trước khi lưu, bản sử
   assert.equal(v.source,"Mẫu theo luật");
   assert.equal(v.closing,"");
 });
+
+function labTools() {
+  return runInNewContext(
+    ["_chiso.js","pipeline.js","labs.js","clinic.js","compare.js","export.js"]
+      .map(demo).concat("({Lab,Clinic,LabExport,comparePanels})").join("\n"),
+    {crypto:webcrypto, structuredClone}
+  );
+}
+
+test("200 mã độc lập trong 18 nhóm, nhận diện bí danh và đơn vị, đọc lại được dòng đã lưu", () => {
+  const {Lab} = labTools();
+  assert.equal(Lab.byCode.size,200);
+  assert.equal(Lab.catalog.filter(k => k.group === "cbc").length,22);
+  assert.equal(new Set(Lab.catalog.map(k => k.group)).size,18);
+  for (const k of Lab.catalog) {
+    assert.ok(Lab.groups[k.group]);
+    for (const name of [k.ten,k.code,Lab.label(k.code),...k.aliases]) {
+      for (const u of k.units) {
+        const text = name + " " + (u === "Q" ? "Âm tính" : "3 " + (u === "1" ? "" : u));
+        const r = Lab.parse(text);
+        assert.equal(r.items[0]?.code,k.code,text);
+        if (k.group !== "cbc") assert.equal(Lab.extended(text),true,text);
+        assert.deepEqual(Lab.parse(Lab.lineFor(r.items[0])).items,r.items,text);
+      }
+    }
+  }
+});
+
+test("Chỉ đối chiếu số đo với khoảng đã xác nhận, giữ đúng dấu ở giới hạn một phía", () => {
+  const {Lab,Clinic} = labTools();
+  const text = "Glucose 5,2 mmol/L [4–6]\nAST 40 U/L [<40]\nALT 40 U/L <=40\nHDL 1 mmol/L [>1]\nU-NIT Âm tính\nU-PRO ++\nCreatinin 78 umol/L";
+  assert.throws(() => Clinic.parse(text), /xác nhận/);
+  const states = config => Array.from(Lab.parse(text,config).items,k => k.chieu);
+  assert.deepEqual(states(),["none","none","none","none","qual","qual","none"]);
+  assert.deepEqual(states({confirmed:true}),["within","high","within","low","qual","qual","none"]);
+  assert.equal(Clinic.parse(text,{confirmed:true}).items.at(-1).dv,"µmol/L");
+  assert.equal(Clinic.parse("HGB 14.6 g/dL").items[0].gt,146);
+  assert.equal(Lab.parse("INR 1.1").items[0].dv,"");
+});
+
+test("Không gộp mã, đơn vị hay mẫu khác nhau và không tự chuyển định tính thành số", () => {
+  const {Lab,Clinic,comparePanels} = labTools();
+  for (const text of ["GLU 23","PCT 1 ng/mL","PCT 0.2","TSH 2 MIU/L","ALT -1 U/L","ALT xyz U/L",
+    "GLU 3 mmol/L [6-4]","GLU 3 mmol/L [4-4]","GLU 5 mmol/L\nGlucose 90 mg/dL",
+    "D-Dimer 110 ng/mL","HBsAg 2","U-NIT 5","GLU 2 mmol/L\nunknown 5"]) {
+    assert.throws(() => Clinic.parse(text,{confirmed:true}),undefined,text);
+  }
+  const a = "U-GLU 9 mmol/L\nGLU 4 mmol/L\nU-PRO +\nCREA 1 mg/dL";
+  const b = "GLU 5 mmol/L\nU-PRO ++\nCREA 85 µmol/L";
+  const pairs = comparePanels(a,b);
+  assert.deepEqual(Array.from(pairs.incompatible),["U-PRO","CREA"]);
+  assert.deepEqual(Array.from(pairs.missing),["U-GLU"]);
+  assert.deepEqual(Array.from(pairs.rows,r => [r.code,r.delta]),[["GLU",1]]);
+  assert.equal(Lab.parse("Procalcitonin 1 ng/mL").items[0].code,"PROCAL");
+  assert.equal(Lab.parse("PCT 0.2 %").items[0].code,"PCT");
+});
+
+test("Chọn khoảng theo cơ sở, giới, tuổi, đơn vị, ưu tiên khoảng trên phiếu và từ chối cấu hình chồng lấn", () => {
+  const {Lab} = labTools();
+  const config = {site:"PK01",sex:"F",age:"25",confirmed:true,rules:"PK01|F|18|40|GLU|mmol/L|4-6"};
+  const measure = (extra,text="GLU 5 mmol/L") => Lab.parse(text,{...config,...extra}).items[0];
+  assert.equal(measure({}).chieu,"within");
+  assert.equal(measure({},"GLU 5 mmol/L [6-8]").chieu,"low");
+  for (const v of [{site:"PK02"},{sex:"M"},{age:"41"},{confirmed:false}]) assert.equal(measure(v).chieu,"none");
+  assert.equal(measure({},"GLU 5 mg/dL").chieu,"none");
+  assert.equal(measure({rules:config.rules+"\n"+config.rules}),undefined);
+  assert.equal(measure({age:""}),undefined);
+});
+
+test("Phiếu đa nhóm qua duyệt, giữ giá trị định tính, xuất FHIR giới hạn theo mẫu và đơn vị", () => {
+  const {Lab,Clinic,LabExport} = labTools();
+  const profile = Clinic.createProfile([],"PK-002");
+  const v = Clinic.save(profile,{...panel,submit:true,text:"GLU 5 mmol/L [4-6]\nU-NIT Âm tính\nHbA1c 6 %",config:{confirmed:true}});
+  assert.equal(v.level,"multi");
+  assert.equal(Clinic.series(profile,"U-NIT").length,0);
+  assert.throws(() => LabExport.bundle(v,"plasma"),/duyệt/);
+  Clinic.transition(v,"approve",reviewer);
+  const fhir = LabExport.bundle(v,"plasma");
+  assert.equal(fhir.entry.length,3);
+  assert.equal(fhir.entry[0].resource.code.coding[1].code,"14749-6");
+  assert.equal(fhir.entry[0].resource.referenceRange[0].low.value,4);
+  assert.equal(fhir.entry[1].resource.valueString,"Âm tính");
+  assert.equal(fhir.entry[2].resource.code.coding.length,1);
+  assert.equal(LabExport.bundle(v,"blood").entry[2].resource.code.coding[1].code,"4548-4");
+  assert.ok(LabExport.bundle(v,"").entry.every(e => e.resource.code.coding.length === 1));
+  assert.doesNotMatch(JSON.stringify(fhir),/PK-002|BS-02/);
+  const rows = v.items.map(Lab.lineFor).join("\n");
+  assert.equal(Lab.parse(rows,{confirmed:true}).items[0].ref.low,4);
+  Clinic.transition(v,"revoke",{...reviewer,note:"Kiểm tra"});
+  assert.throws(() => LabExport.bundle(v,"plasma"));
+});
+
+test("OCR giữ tên và khoảng trên dòng đa nhóm, không lấy ngày hay mã người bệnh", () => {
+  const {Lab} = labTools();
+  const parsed = Lab.fromOCR("Tên mẫu TEST\n01. ALT 22 U/L <40\nGLU 5,4 mmol/L 4 - 6\nU-NIT Âm tính");
+  assert.equal(parsed.omitted,1);
+  assert.equal(Lab.parse(parsed.dong.join("\n")).items.length,3);
+  assert.equal(Lab.fromOCR("WBC 7.8 G/L"),null);
+});

@@ -260,6 +260,7 @@ const levels = [
   [MUC.KS, "Khám sớm", "alert"],
 ];
 const shortName = Object.fromEntries(levels.map(([key, name]) => [key, name]));
+shortName.multi = "Đa nhóm";
 const direction = { cao: "Cao hơn", thap: "Thấp hơn", trong_khoang: "Trong" };
 
 function measure(k) {
@@ -302,14 +303,22 @@ $("outside").onclick = () => { filtered = true; drawTable(); };
 
 function khoa(tat) {
   busy = tat;
-  ["btVd", "btAnh", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
+  ["btVd", "btAnh", "catalogOpen", "mixedSample", "clearConfig", "labAge", "labSite", "labSex", "labRanges", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
   $("phieu").readOnly = tat;
   const invalid = !parsed.ket.length || new Set(parsed.ket.map(k => k.code)).size !== parsed.ket.length;
   for (const id of ["btLocal", "btHe", "printPanel", "savePanel"]) $(id).disabled = tat || invalid;
   for (const id of ["compare", "localMode", "aiMode"]) $(id).disabled = tat;
   $("recordsLink").setAttribute("aria-disabled", tat);
   $("btAnh").disabled = tat || localMode;
-  $("btRaw").disabled = localMode || tat || !$("phieu").value.trim();
+  const panel = LabUI.current();
+  $("btRaw").disabled = !!panel || localMode || tat || !$("phieu").value.trim();
+  if (panel) {
+    $("btHe").disabled = $("btLocal").disabled = true;
+    $("printPanel").disabled = tat || !panel.items.length || !!panel.errors.length;
+    $("savePanel").disabled = $("printPanel").disabled ||
+      (!$("rangeConfirmed").checked && panel.items.some(k => k.ref));
+    $("labListen").disabled = tat || !panel.items.length;
+  }
 }
 
 function setLocalMode(enabled, persist = true) {
@@ -354,6 +363,12 @@ function preview() {
   setSummary(parsed.ket, tuChoi.length);
   $("lines").textContent = value.split("\n").map((_, i) => i + 1).join("\n");
   $("lines").scrollTop = $("phieu").scrollTop;
+  if (LabUI.update(value)) {
+    parsed = {ket:[]};
+    setSummary([],0);
+    for (const id of ["docphieu","stats","rejected"]) $(id).replaceChildren();
+    return khoa(false);
+  }
   const i = VI_DU.indexOf(value);
   $("sample").textContent = (i < 0 ? "Tự nhập" : "Phiếu mẫu 0" + (i + 1)) + " · " + nhan.length + " chỉ số";
   dat($("stats"), levels.map(([key, label, glyph]) =>
@@ -371,6 +386,7 @@ function preview() {
 $("phieu").oninput = preview;
 $("phieu").onscroll = () => { $("lines").scrollTop = $("phieu").scrollTop; };
 function changeSample(value) {
+  LabUI.clearConfig();
   $("phieu").value = value;
   $("phieu").scrollTop = 0;
   $("ttAnh").textContent = "";
@@ -391,7 +407,7 @@ function dongHo(nhan) {
 
 // ---------------------------------------------------- hoi thang AI
 $("btRaw").onclick = async () => {
-  if (localMode) return;
+  if (localMode || LabUI.current()) return;
   khoa(true);
   $("rawPanel").hidden = false;
   $("rawModel").textContent = $("model").value;
@@ -520,15 +536,17 @@ async function quetAnh(file) {
           $("ttAnh").textContent = `Đang đọc chữ trong ảnh… ${Math.round(m.progress * 100)}%`;
       },
     });
-    const doc = docAnhSangPhieu(r.data.text);
+    const doc = Lab.fromOCR(r.data.text) || docAnhSangPhieu(r.data.text);
     let them = "";
     if (!doc.dong.length) {
       $("ttAnh").textContent = "Không tìm thấy chỉ số nào trong ảnh, bạn gõ tay giúp.";
     } else {
+      LabUI.clearConfig();
       $("phieu").value = doc.dong.join("\n");
       filtered = false;
       preview();
       $("ttAnh").textContent = `Đọc được ${doc.dong.length} chỉ số.`;
+      if (doc.omitted) them += `<div class="canh">Bỏ qua ${doc.omitted} dòng. Kiểm tra chữ thô bên dưới.</div>`;
       them += `<div class="canh"><b>Máy đọc ảnh có thể sai số.</b> Hãy đối chiếu ô bên trên với
         phiếu gốc trước khi bấm chạy, nhất là dấu chấm thập phân.</div>`;
     }
@@ -792,6 +810,7 @@ function veBaoCao(r, nhatKy, mucChung) {
   dat($("baocao"), html);
 }
 
+LabUI.init();
 preview();
 setLocalMode(localMode, false);
 initComparison();

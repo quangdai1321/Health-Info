@@ -59,16 +59,16 @@ function piperBank() {
   audioBank ??= loadPiper().catch(error => { audioBank = null; throw error; });
   return audioBank;
 }
-async function loadPiper() {
+async function loadPiper(file = "piper-vi.mp3", lastClip = clipMap.PCT) {
   if (location.protocol === "file:") {
     throw new Error("Mở bản web hoặc localhost để nghe Piper.");
   }
-  const response = await fetch("piper-vi.mp3", { credentials: "omit" });
+  const response = await fetch(file, { credentials: "omit" });
   if (!response.ok) throw new Error("Chưa tải được giọng Piper. Hãy thử lại.");
   const decoder = new OfflineAudioContext(1, 1, piperRate);
   const buffer = await decoder.decodeAudioData(await response.arrayBuffer());
   const samples = buffer.getChannelData(0);
-  const [start, length] = clipMap.PCT;
+  const [start, length] = lastClip;
   if (Math.abs(samples.length - start - length) > piperRate * 0.08) {
     throw new Error("Gói giọng đọc chưa khớp. Hãy tải lại trang.");
   }
@@ -77,10 +77,10 @@ async function loadPiper() {
   return aligned;
 }
 
-function joinClips(samples, keys) {
+function joinClips(samples, keys, clips = clipMap) {
   let size = 0;
   const segments = keys.map(key => {
-    const [start, length, caption] = clipMap[key];
+    const [start, length, caption] = clips[key];
     size += length;
     return { key, caption, until: size / piperRate,
       data: new Uint8Array(samples.buffer, start * 2, length * 2) };

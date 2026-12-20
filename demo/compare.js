@@ -4,7 +4,13 @@
 // produce wrong differences when the lab switches, for example, g/L to g/dL.
 function comparePanels(previous, current) {
   function index(text) {
-    const {nhan, tuChoi} = tang1(text);
+    const multi = typeof Lab !== "undefined" && Lab.extended(text);
+    const {nhan,tuChoi} = multi ? text.split("\n").reduce((acc,line) => {
+      const {items,errors} = Lab.parse(line);
+      acc.nhan.push(...items);
+      acc.tuChoi.push(...errors);
+      return acc;
+    },{nhan:[],tuChoi:[]}) : tang1(text);
     const values = new Map();
     for (const item of nhan) {
       values.set(item.code, values.has(item.code) ? null : item);
@@ -12,18 +18,19 @@ function comparePanels(previous, current) {
     return { values, skipped: tuChoi.length };
   }
   const a = index(previous), b = index(current);
-  const rows = [], missing = [], duplicate = [];
+  const rows = [], missing = [], duplicate = [], incompatible = [];
   for (const code of new Set([...b.values.keys(), ...a.values.keys()])) {
     const first = a.values.get(code), last = b.values.get(code);
     if (first === null || last === null) duplicate.push(code);
     else if (!first || !last) missing.push(code);
+    else if (first.dv !== last.dv || first.qual || last.qual) incompatible.push(code);
     else {
       const from = Number(first.gt.toPrecision(12)), to = Number(last.gt.toPrecision(12));
       rows.push({code, name: last.ten, unit: last.dv, from, to,
         delta: Number((to - from).toPrecision(10))});
     }
   }
-  return {rows, missing, duplicate, skippedBefore: a.skipped, skippedAfter: b.skipped};
+  return {rows, missing, duplicate, incompatible, skippedBefore: a.skipped, skippedAfter: b.skipped};
 }
 
 const displayCode = code => code.replace("_PCT", "%").replace("_ABS", "#");
@@ -56,6 +63,7 @@ function initComparison() {
         notes.push(`Bỏ qua ${pair.skippedBefore} dòng ở lần trước và ${pair.skippedAfter} dòng ở lần này.`);
       }
       if (pair.duplicate.length) notes.push("Bỏ qua mã trùng " + pair.duplicate.map(displayCode).join(", ") + ".");
+      if (pair.incompatible.length) notes.push("Bỏ qua kết quả định tính hoặc khác đơn vị " + pair.incompatible.map(displayCode).join(", ") + ".");
       if (pair.missing.length) notes.push("Chỉ có ở một phiếu gồm " + pair.missing.map(displayCode).join(", ") + ".");
     } else notes.push("Nhập phiếu lần trước để xem chênh lệch.");
     $("pairStatus").textContent = notes.join(" ");
@@ -89,10 +97,12 @@ function initComparison() {
     const sheet = $("printSheet");
     if ($("records").hidden === false || $("recDialog").open) return;
     const comparing = dialog.open && pair;
-    const title = comparing ? "So sánh hai phiếu" : "Bảng chỉ số công thức máu";
+    const title = comparing ? "So sánh hai phiếu" : LabUI.current() ? "Phiếu xét nghiệm đa nhóm" : "Bảng chỉ số công thức máu";
     let body;
     if (comparing) {
       body = "<p>" + thoat($("pairStatus").textContent) + "</p>" + pairMarkup(pair.rows);
+    } else if (LabUI.current()) {
+      body = LabUI.print();
     } else if (!$("printPanel").disabled) {
       const skipped = tang1($("phieu").value).tuChoi.length;
       body = (skipped ? `<p>Có ${skipped} dòng chưa nhận diện được.</p>` : "") +
@@ -102,7 +112,7 @@ function initComparison() {
           <td>${Number(k.gt.toPrecision(12))} ${thoat(k.dv)}</td><td>${k.thap}–${k.cao}</td>
           <td>${shortName[k.muc]}</td></tr>`).join("")}</tbody></table>`;
     } else body = "<p>Kiểm tra dữ liệu và các mã trùng trước khi in.</p>";
-    sheet.innerHTML = `<b>HealthInfo · DEMO V3 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
       <p>Bản minh họa nghiên cứu. Không dùng để chẩn đoán. Đối chiếu với phiếu xét nghiệm gốc.</p>`;
   });
   window.addEventListener("afterprint", () => $("printSheet").replaceChildren());

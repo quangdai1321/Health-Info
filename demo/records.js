@@ -82,7 +82,7 @@
     }
     $("selectedCode").textContent = profile.code;
     $("profileSummary").textContent = `${profile.visits.length} phiếu · ${pending(profile)} chờ duyệt`;
-    const codes = [...new Set(ordered(profile).flatMap(v => v.items.map(k => k.code)))];
+    const codes = [...new Set(ordered(profile).flatMap(v => v.items.filter(k => Number.isFinite(k.gt)).map(k => k.code)))];
     const metric = $("metric").value;
     $("metric").innerHTML = codes.map(code => `<option value="${code}">${thoat(displayCode(code))}</option>`).join("");
     $("metric").disabled = !codes.length;
@@ -121,7 +121,7 @@
     const delta = last.gt - (data.at(-2)?.item.gt ?? last.gt);
     $("trendText").innerHTML = `${thoat(last.ten)} · <strong>${number(last.gt)} ${thoat(last.dv)}</strong>` +
       (data.length > 1 ? ` · ${delta > 0 ? "+" : ""}${number(delta)} so với lần trước` : "");
-    const reference = data.every(({item}) => item.thap === last.thap && item.cao === last.cao);
+    const reference = Number.isFinite(last.thap) && Number.isFinite(last.cao) && data.every(({item}) => item.thap === last.thap && item.cao === last.cao);
     const vals = data.map(p => p.item.gt);
     if (reference) vals.push(last.thap,last.cao);
     const min = Math.min(...vals), max = Math.max(...vals), range = max-min || 1;
@@ -297,7 +297,8 @@
 
   function editVisit(profile, visit) {
     const fromPanel = !profile;
-    const ai = fromPanel && ketQuaCuoi?.model && !ketQuaCuoi.dungBanMau ? ketQuaCuoi : null;
+    const settings = fromPanel && LabUI.current() ? {...LabUI.config(),force:true} : null;
+    const ai = !settings && fromPanel && ketQuaCuoi?.model && !ketQuaCuoi.dungBanMau ? ketQuaCuoi : null;
     const picker = `<label>Chọn hồ sơ<select id="profilePicker" required>
       <option value="">Chọn mã hoặc tạo mới</option><option value="+">+ Tạo hồ sơ mới</option>
       ${profiles.map(p => `<option>${p.code}</option>`).join("")}</select></label>${codeField}`;
@@ -306,7 +307,8 @@
       ${fromPanel ? picker : ""}
       <label>Ngày xét nghiệm<input type="date" required id="visitDate" max="${Clinic.today()}" value="${visit?.date || Clinic.today()}"></label>
       <label>Chỉ số xét nghiệm<textarea id="visitInput" spellcheck="false" rows="6" placeholder="WBC 7.2 G/L&#10;HGB 146 g/L" required ${fromPanel ? "readonly" : ""}></textarea></label>
-      <p>Mỗi dòng gồm mã, giá trị và đơn vị. Cần nhận diện được mọi dòng để lưu. Mặc định dùng mẫu giải thích theo luật.</p>
+      <p>Cần nhận diện được mọi dòng để lưu. Với phiếu đa nhóm, có thể thêm khoảng trong ngoặc vuông. Hãy đối chiếu từng dòng với phiếu gốc.</p>
+      <label id="visitConfirm" class="rec-check" hidden><input type="checkbox" id="visitRanges">Tôi đã kiểm tra đơn vị và các khoảng tham chiếu của bản này.</label>
       ${ai ? '<label class="rec-check"><input type="checkbox" id="keepAI">Lưu cả diễn giải AI đã qua kiểm tra tự động</label>' : ""}
       ${visit?.decision?.note ? `<p class="rec-tip">${thoat(visit.decision.note)}</p>` : ""}`,
       '<button value="draft">Lưu nháp</button><button value="send" class="primary">Chuyển duyệt</button>',
@@ -314,11 +316,18 @@
         const code = profile?.code || $("profilePicker").value;
         const p = code === "+" ? Clinic.createProfile(list,$("profileCode").value) : list.find(p => p.code === code);
         if (!p) throw new Error("Chọn một hồ sơ.");
+        const config = settings || {force:visit?.level === "multi",confirmed:$("visitRanges").checked};
+        const multi = config.force || Lab.extended($("visitInput").value);
         Clinic.save(p,{id:visit?.id, date:$("visitDate").value, text:$("visitInput").value,
-          rule, submit:action === "send", ai:$("keepAI")?.checked ? ai : null});
+          rule:multi ? document.documentElement.dataset.labs : rule, config, submit:action === "send", ai:$("keepAI")?.checked ? ai : null});
         return p.code;
       },action === "send" ? "Phiếu đã chuyển sang Chờ duyệt." : "Đã lưu bản nháp."));
-    $("visitInput").value = fromPanel ? $("phieu").value : visit?.items.map(k => k.code + " " + k.goc).join("\n") || "";
+    $("visitInput").value = fromPanel ? $("phieu").value : visit?.items.map(Lab.lineFor).join("\n") || "";
+    $("visitInput").oninput = () => {
+      $("visitRanges").checked = false;
+      $("visitConfirm").hidden = fromPanel || !(visit?.level === "multi" || Lab.extended($("visitInput").value));
+    };
+    $("visitInput").oninput();
     if (fromPanel) {
       const select = $("profilePicker");
       select.onchange = () => {
@@ -333,6 +342,11 @@
   $("newVisit").onclick = () => editVisit(active());
 
   function summary(v) {
+    if (v.level === "multi") return `<p>${dateLabel(v.date)} · Bản ${v.revision} · ${thoat(v.rule)}</p>
+      <div class="rec-table"><table><thead><tr><th>Chỉ số</th><th>Giá trị</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
+      <tbody>${v.items.map(k => `<tr><th>${thoat(displayCode(k.code))}</th><td>${thoat(k.goc)}</td>
+        <td>${thoat(k.ref?.text || "—")}</td><td>${Lab.status[k.chieu]}</td></tr>
+        <tr><td colspan="4">${thoat(k.ten)} · ${thoat(k.sentence)} ${thoat(k.origin || "")}</td></tr>`).join("")}</tbody></table></div>`;
     return `<p>${dateLabel(v.date)} · Bản ${v.revision} · ${thoat(v.source)} · ${thoat(v.rule)}</p>
       <div class="rec-table"><table><thead><tr><th>Chỉ số</th><th>Gốc</th><th>Quy đổi</th><th>Tham chiếu</th></tr></thead>
       <tbody>${v.items.map(k => `<tr><th>${thoat(displayCode(k.code))}</th><td>${thoat(k.goc)}</td>
@@ -366,6 +380,13 @@
         <button type="button" id="listenVisit" class="quiet">${icon("play")}Nghe tóm tắt</button>
         <small id="visitCaption" role="status">Piper · Tiếng Việt tại máy</small></div>` : ""}
       ${summary(v)}
+      ${approved ? `<details class="rec-log"><summary>Xuất FHIR R4 · JSON</summary>
+        <p>Tệp chứa kết quả mô phỏng, không chứa mã hồ sơ và mã người duyệt. Tệp đã tải không được kho mã hóa bảo vệ.</p>
+        <label>Chỉ chọn loại mẫu khi đã đối chiếu cho các chỉ số cần gắn mã LOINC
+          <select id="fhirSpecimen"><option value="">Chưa xác nhận · chỉ dùng mã nội bộ</option>
+            <option value="plasma">Huyết thanh hoặc huyết tương · sinh hóa</option>
+            <option value="blood">Máu toàn phần · HbA1c</option></select></label>
+        <button id="exportFHIR" type="button">Tải tệp JSON</button><p role="status" id="exportMsg"></p></details>` : ""}
       <details class="rec-log"><summary>Nhật ký và phiên bản (${v.history.length})</summary>
         ${v.history.map(e => `<div>${entry(e)}
           ${e.before ? `<details><summary>Xem bản ${e.before.revision} trước khi sửa</summary>${summary(e.before)}</details>` : ""}</div>`).join("")}
@@ -384,6 +405,17 @@
       },`${profile.code} · ${Clinic.actions[action]} thành công.`));
     if ($("editVisit")) $("editVisit").onclick = () => editVisit(profile,v);
     if (approved) $("listenVisit").onclick = () => playVisit(profile,v);
+    if (approved) $("exportFHIR").onclick = async e => {
+      const button = e.currentTarget;
+      try {
+        if (RecordVault.unlocked()) await RecordVault.current();
+        if (!button.isConnected || active() !== profile) return;
+        const count = LabExport.download(v,$("fhirSpecimen").value);
+        $("exportMsg").textContent = `Đã xuất ${v.items.length} kết quả. Có ${count} kết quả kèm mã LOINC.`;
+      } catch (err) {
+        if (button.isConnected) $("exportMsg").textContent = err.message;
+      }
+    };
     if (approved) $("printApproved").onclick = async () => {
       try {
         if (RecordVault.unlocked()) await RecordVault.current();
@@ -417,11 +449,12 @@
       caption.textContent = error || "Đã đọc xong.";
     }
     try {
-      const bank = await piperBank();
+      const clip = v.level === "multi" ? await LabUI.speech(v.items) :
+        joinClips(await piperBank(),summaryClips(v.items,0));
       if (turn !== luotDoc) return;
       if (RecordVault.unlocked()) await RecordVault.current();
       if (turn !== luotDoc || active() !== profile || !Clinic.printable(v)) return;
-      const {wav,segments} = joinClips(bank,summaryClips(v.items,0));
+      const {wav,segments} = clip;
       await phatWav(wav,finish,time => {
         const segment = segments.find(s => time < s.until);
         if (segment && turn === luotDoc) caption.textContent = segment.caption;
@@ -437,7 +470,7 @@
       return;
     }
     const {code,v} = printPermit;
-    sheet.innerHTML = `<b>HealthInfo · DEMO V3 · ĐÃ DUYỆT MÔ PHỎNG</b>
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4 · ĐÃ DUYỆT MÔ PHỎNG</b>
       <h1>Phiếu xét nghiệm · ${code}</h1>${summary(v)}<div>${entry(v.decision)}</div>
       <p>Chỉ dùng để nghiên cứu. Mã người duyệt chưa xác minh. Không dùng để chẩn đoán.</p>`;
     printPermit = null;

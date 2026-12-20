@@ -1,0 +1,74 @@
+.lab-links{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+.lab-links button{flex:auto;font-size:13px;padding:10px 6px;gap:6px;color:var(--deep)}
+.lab-links button:first-child{background:var(--wash);border-color:transparent}
+.lab-links svg{width:17px}
+.lab-links b,#labItems h3 span{padding:1px 7px;border-radius:14px;background:var(--paper);font-size:12px;color:var(--deep)}
+#rangeOptions{font-size:13px;color:var(--muted);margin-top:10px}
+#rangeOptions summary{cursor:pointer;font-weight:600}
+#rangeOptions[open]{padding:12px;border-radius:11px;background:var(--soft)}
+#rangeOptions p,#rangeOptions label{margin:10px 0}
+#rangeOptions label{display:block;color:var(--ink);font-weight:600}
+#rangeOptions :is(input,select,textarea){margin-top:4px;padding:8px;font-weight:400;background:var(--paper);font-size:13px}
+#labRanges{width:100%;border-radius:9px;border:1px solid var(--border);resize:vertical;font-family:Consolas,monospace}
+.lab-context{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#rangeOptions .lab-context label{margin:0}
+#workspace.multi :is(.summary>.heading,#stats,#player,#docphieu,#rejected,.form .actions,#modelLine,#localHint,#destination){display:none}
+#workspace.multi .mode{margin-bottom:5px}
+#labView{padding:0 var(--space);font-size:14px}
+#labFilter{width:auto;max-width:100%;height:38px;background:var(--paper);padding:6px 10px;font-weight:600}
+#labStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+#labStats div{font-weight:600;font-size:13px;background:var(--wash);color:var(--deep);padding:12px 15px;border-radius:11px;display:flex;gap:9px;align-items:center}
+#labStats b{font-size:20px;line-height:1.2}
+#labStats div:nth-child(2){background:var(--mint);color:var(--ok)}
+#labStats div:last-child{background:var(--sand);color:var(--warn)}
+#labView .visit-voice{background:var(--soft)}
+#labCaption{font-size:13px}
+#rangeCheck{padding:12px 14px;background:var(--sand);color:var(--warn);border-radius:10px;font-size:13px;cursor:pointer}
+#rangeCheck:has(:checked){color:var(--ok);background:var(--mint)}
+#labErrors:not(:empty){color:var(--alert);font-size:13px;background:var(--blush);padding:12px;border-radius:10px;margin:10px 0;white-space:pre-line}
+#labItems h3{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font-size:15px}
+#labItems h3 span{background:var(--wash)}
+#labItems details{border-bottom:1px solid var(--line)}
+#labItems summary{display:grid;gap:10px;grid-template-columns:1.65fr 1fr .7fr 1fr 16px;align-items:center;cursor:pointer;list-style:none;padding:10px 0;font-size:13px;overflow-wrap:anywhere}
+#labItems summary::-webkit-details-marker{display:none}
+#labItems small{font-size:12px;margin-left:8px}
+#labItems svg,.lab-ref{color:var(--muted)}
+#labItems details[open] svg{transform:rotate(180deg)}
+#labItems details p,.lab-foot{font-size:13px;margin:5px 0 12px}
+.lab-foot{margin:14px 0 10px}
+#labNotice:not(:empty){font-size:13px;font-weight:600;color:var(--warn);margin:14px 0 0}
+#workspace.multi .mode button{flex-basis:auto}
+.lab-status{font-size:12px;font-weight:600;border-radius:18px;padding:4px 9px;width:fit-content;background:var(--soft);color:var(--muted)}
+.lab-status.qual,.multi>.pill{background:var(--wash);color:var(--deep)}
+.multi>.pill::before{background:currentColor}
+.lab-status.within{background:var(--mint);color:var(--ok)}
+.lab-status.high,.lab-status.low{background:var(--sand);color:var(--warn)}
+#catalogDialog{width:min(680px,95vw)}
+#catalogDialog .heading{flex-wrap:nowrap}
+.catalog-controls{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin:16px 0 8px}
+#catalogList{margin-top:10px;max-height:51dvh;overflow:auto;overscroll-behavior:contain}
+#catalogList button{width:100%;background:var(--paper);text-align:left;justify-content:space-between;font-weight:400;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px;overflow-wrap:anywhere}
+#catalogList button:hover{background:var(--wash)}
+#catalogList small{display:block;margin-top:3px}
+#catalogList b,#catalogList svg{color:var(--deep)}
+#exportFHIR{margin-top:12px}
+@media(max-width:1120px){
+ #labItems small{display:block;margin:2px 0 0}
+ #labStats div{padding:10px;gap:5px}
+ .lab-links button{font-size:12px}
+}
+@media(max-width:640px){
+ .lab-heading{gap:9px}
+ #labFilter{font-size:13px;padding:7px}
+ #labItems summary{font-size:12px;gap:6px;grid-template-columns:1.3fr 1fr 1fr 16px}
+ #labItems summary .lab-ref{display:none}
+ #labItems summary small{font-size:11.5px}
+ #labStats{gap:6px}
+ #labStats div{flex-direction:column;font-size:12px;text-align:center;line-height:1.25;padding:10px 4px}
+ .lab-status{font-size:11px;padding:5px 7px}
+ #rangeOptions :is(input,textarea,select),#catalogFind{font-size:16px}
+ .catalog-controls{grid-template-columns:1fr;gap:6px}
+ .lab-links svg{display:none}
+ #catalogList button{padding-inline:6px}
+ #catalogDialog h2{font-size:17px}
+}

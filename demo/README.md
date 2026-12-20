@@ -1,10 +1,75 @@
-# HealthInfo Demo V3 — Diễn giải công thức máu
+# HealthInfo Demo V4 — Phiếu xét nghiệm đa nhóm
 
 [Mở bản demo](https://health-info-demo.vercel.app/) hoặc xem [báo cáo thực nghiệm](https://health-info-demo.vercel.app/reports/index.html).
 
 Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
-Chỉ dùng dữ liệu đã ẩn danh. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+## Nhập phiếu đa nhóm
+
+Bấm **Mẫu đa nhóm** để thử phiếu giả lập gồm tám dòng. Bấm **Danh mục** để tìm theo
+tên tiếng Việt có hoặc không dấu, mã, nhóm hay bí danh. Chọn một kết quả để chèn mã
+vào cuối phiếu và nhập giá trị. Kiểm tra đơn vị được điền sẵn trước khi tiếp tục.
+Danh mục gồm 200 mã trong 18 nhóm. 22 mã CBC và bộ luật của bài nghiên cứu được giữ
+riêng. 178 mã bổ sung dùng để nhập liệu và đối chiếu. Danh mục minh họa chưa được
+thẩm định chuyên môn và không bao quát mọi phiếu xét nghiệm tại Việt Nam.
+
+Ví dụ dưới đây dùng số và khoảng giả lập để thử phần mềm.
+
+```text
+GLU 5,2 mmol/L [4–6]
+AST 36 U/L [<40]
+HbA1c 5.6 %
+U-NIT Âm tính
+U-PRO ++
+```
+
+- Có thể nhập khoảng hai đầu hoặc giới hạn một phía với `<`, `<=`, `>`, `>=`.
+  Đặt khoảng sau đơn vị. Khoảng và giá trị phải cùng đơn vị. Chỉ so sánh số đo cụ thể
+  sau khi người nhập đối chiếu và đánh dấu xác nhận. Sửa phiếu sẽ hủy xác nhận.
+  Trường hợp kết quả dạng bất đẳng thức cần được kiểm tra riêng.
+- Mở **Khoảng tham chiếu theo cơ sở** để nhập các dòng cấu hình tạm thời theo mẫu
+  `PK01|F|18|40|GLU|mmol/L|4-6`. Từng cột là mã cơ sở, giới tính (F, M hoặc *),
+  tuổi từ, tuổi đến (năm tròn, gồm hai đầu), mã chỉ số, đơn vị (1 khi không có) và khoảng.
+  Dùng khoảng trên phiếu trước. Cấu hình chỉ áp dụng khi khớp các trường và không chồng lấn.
+  Kiểm tra lại cơ sở, tuổi và giới tính khi thay phiếu. **Xóa hết** xóa cả cấu hình.
+  Cấu hình không được lưu riêng. Khi lưu phiếu, nguồn khoảng đã dùng có thể gồm
+  mã cơ sở, tuổi và giới tính giả lập. Khi sửa bản đã lưu, khoảng cũ hiện trong ngoặc
+  vuông để kiểm tra lại và được coi là khoảng nhập trực tiếp trên bản sửa.
+- Chọn đúng mã cho loại mẫu. `GLU` là glucose máu, `U-GLU` là glucose nước tiểu,
+  `PCT` là thể tích khối tiểu cầu theo phần trăm, `PROCAL` là Procalcitonin.
+  Xem đơn vị của từng mã trong danh mục. Các mã định tính nhận các kết quả như
+  âm tính, dương tính, dấu cộng hoặc âm. Phần mềm không suy ra chẩn đoán từ các kết quả này.
+- Chế độ đa nhóm tự bật khi gặp mã mở rộng, khoảng trên dòng CBC hoặc cấu hình cơ sở.
+  Chế độ này xử lý tại máy, giữ đơn vị của từng dòng và không gọi AI. Chỉ so sánh
+  các giá trị số cùng đơn vị. Dòng thiếu khoảng hiện **Chưa so sánh**.
+  Ở phiếu chỉ gồm CBC không có khoảng hay cấu hình, bộ luật nghiên cứu dùng các
+  ngưỡng cố định trong `_chiso.js`. Luôn kiểm tra lại phạm vi áp dụng.
+- **Nghe theo nhóm** đọc các nhóm đang lọc và loại kết quả. Lưu và in vẫn áp dụng
+  cho toàn bộ phiếu. OCR hỗ trợ dòng có tên, kết quả, đơn vị và khoảng cùng dòng.
+  Kiểm tra phần chữ thô vì bố cục bảng, dấu thập phân hoặc tên lạ có thể làm mất dòng.
+
+Tham khảo [các nhóm xét nghiệm tại BVĐK Bạc Liêu](https://bvdkbaclieu.gov.vn/gioi-thieu/don-vi-truc-thuoc/khoa-can-lam-san/khoa-xet-nghiem),
+[Viện Huyết học – Truyền máu Trung ương](https://vienhuyethoc.vn/y-nghia-cac-chi-so-xet-nghiem-tong-phan-tich-te-bao-mau-ngoai-vi/)
+và [MedlinePlus về khoảng tham chiếu](https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/).
+
+## Xuất dữ liệu thử nghiệm
+
+Trong hồ sơ, mở phiếu đã duyệt rồi chọn **Xuất FHIR R4 · JSON**. Tệp chứa một
+[Bundle dạng collection](https://hl7.org/fhir/R4/bundle.html) với một
+[Observation](https://hl7.org/fhir/R4/observation.html) ở trạng thái `preliminary`
+cho mỗi dòng. Tệp giữ ngày và kết quả, không gồm mã hồ sơ, người duyệt hay ghi chú
+duyệt. Người dùng chịu trách nhiệm bảo vệ tệp sau khi tải. Đây là xuất một chiều,
+chưa kết nối trực tiếp LIS/HIS hoặc xác nhận tương thích với cấu hình riêng của cơ sở.
+
+Mặc định chỉ dùng mã nội bộ. Chọn loại mẫu đã xác nhận để gắn thêm LOINC khi khớp
+đơn vị. Có 14 ánh xạ cho 12 chỉ số trong `export.js`, đối chiếu với
+[nhóm sinh hóa](https://loinc.org/24322-0), [ALT](https://loinc.org/1742-6),
+[glucose theo lượng chất](https://loinc.org/14749-6),
+[creatinin theo lượng chất](https://loinc.org/14682-9) và
+[HbA1c trong máu](https://loinc.org/4548-4). Với phiếu có nhiều loại mẫu, chỉ chọn
+loại mẫu khi chắc chắn mọi dòng được ánh xạ trong nhóm đó đều khớp.
 
 ## Thử quy trình hồ sơ
 
@@ -19,7 +84,7 @@ Thay đổi ở phiên này chỉ tồn tại đến khi tải lại trang.
    Có thể yêu cầu sửa hoặc thu hồi duyệt kèm lý do. Phiếu đã duyệt hỗ trợ nghe
    tóm tắt bằng Piper tại máy và in riêng phiên bản đó. Các bản in trong ứng dụng
    đều ghi rõ mục đích minh họa.
-3. Chọn **Tạo hồ sơ** rồi **Thêm phiếu**, hoặc **Lưu vào hồ sơ** từ màn hình CBC.
+3. Chọn **Tạo hồ sơ** rồi **Thêm phiếu**, hoặc **Lưu vào hồ sơ** từ màn hình **Xét nghiệm**.
    Chỉ dùng mã giả lập. Ngày không được ở tương lai. Mọi dòng phải nhận diện được
    và mỗi mã chỉ xuất hiện một lần. Hệ thống kiểm tra phiếu trùng trong cùng ngày.
 4. Có thể lưu nháp hoặc chuyển duyệt. Phiếu đang chờ và đã duyệt không sửa trực tiếp.
@@ -155,16 +220,16 @@ hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trê
 ## Nghe tóm tắt bằng Piper
 
 Bấm **Nghe tóm tắt** ngay dưới bảng đếm chỉ số trên Vercel hoặc localhost. Không cần chạy
-Ollama hay cài giọng Việt. Bản V3 tải trước tệp `piper-vi.mp3` (khoảng 404 kB) cùng các tệp ngoại tuyến.
-Mọi phiếu đều dùng chung tệp âm thanh này. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
+Ollama hay cài giọng Việt. V4 lưu sẵn `piper-vi.mp3` cho CBC và `lab-vi.mp3` cho các nhóm mở rộng
+(khoảng 668 kB cho hai tệp). Chỉ giải mã gói được yêu cầu khi bấm nghe. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
 Khi mở thẳng bằng `file://`, trình duyệt có thể cấm tải tệp. Hãy dùng máy chủ localhost ở trên.
 
 Trình phát ghép tên các chỉ số theo nhóm cao, thấp và tóm tắt nhóm trong khoảng.
-Phạm vi luôn là toàn bộ các dòng đã nhận, kể cả khi lọc bảng. Nếu có dòng bị bỏ qua,
+Với phiếu CBC, trình phát đọc toàn bộ các dòng đã nhận, kể cả khi lọc bảng. Nếu có dòng bị bỏ qua,
 trình phát báo trước. Phiếu có chỉ số trùng cần được sửa trước khi phát. Thay phiếu sẽ
 dừng ngay lượt đọc cũ. Đối chiếu giá trị và đơn vị trên bảng. Tóm tắt không đọc số đo.
 
-Âm thanh tổng hợp từ 33 câu và cụm từ cố định bằng
+Âm thanh gồm 33 đoạn CBC và 26 đoạn cho phiếu đa nhóm, tổng hợp bằng
 [Piper vi_VN-vais1000-medium, Rhasspy](https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD).
 Mô hình sử dụng bộ dữ liệu [VAIS-1000](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus)
 theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Các đoạn đã được cắt khoảng lặng,
@@ -284,6 +349,7 @@ Chạy `node --test tests/demo.test.mjs` tại thư mục gốc. Để kiểm tr
 chạy `node demo/build.mjs` rồi `python tests/check_demo_offline.py` trong môi trường
 có Playwright và Chrome. Chạy thêm `python tests/check_records.py` để thử tạo kho, duyệt,
 in, nghe, khởi động lại ngoại tuyến, xung đột giữa các thẻ và xóa hồ sơ.
+Chạy `python tests/check_labs.py` để thử danh mục, khoảng tham chiếu, phát giọng theo nhóm và xuất tệp FHIR khi ngoại tuyến.
 Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả lập.
 
 ## File
@@ -292,6 +358,8 @@ Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả l�
 |---|---|
 | `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
 | `offline.js`, `manifest.webmanifest`, `sw-template.js` | Cài ứng dụng, cập nhật và mở ngoại tuyến |
+| `labs.js`, `labs.css`, `lab-ui.js`, `lab-vi.mp3` | Danh mục đa nhóm, đối chiếu và giọng đọc |
+| `export.js` | Xuất JSON FHIR R4 và ánh xạ LOINC có điều kiện |
 | `clinic.js`, `records.js`, `records.css`, `vault.js` | Hồ sơ, diễn biến, quy trình duyệt và kho mã hóa |
 | `compare.js`, `models.js` | So sánh phiếu, in và đo nhiều mô hình |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
