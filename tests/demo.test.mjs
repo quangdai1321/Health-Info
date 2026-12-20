@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { webcrypto } from "node:crypto";
 import { runInNewContext } from "node:vm";
 
 const demo = name => readFileSync(new URL("../demo/" + name, import.meta.url), "utf8");
@@ -165,4 +166,96 @@ test("Dừng phép đo không gọi tiếp mô hình khác", async () => {
   });
   assert.equal(result,null);
   assert.equal(calls,1);
+});
+
+function recordOperations() {
+  return runInNewContext(
+    [demo("_chiso.js"),demo("pipeline.js"),demo("clinic.js"),"Clinic"].join("\n"),
+    {crypto:webcrypto, structuredClone}
+  );
+}
+
+const panel = {date:"2025-05-20", text:"HGB 14.6 g/dL\nWBC 7.2 G/L", rule:"CBC-test"};
+const reviewer = {reviewer:"bs-02",checked:true};
+
+test("Tách hồ sơ và từ chối mã trùng, dòng lỗi, giá trị âm, ngày sai và phiếu trùng sau quy đổi", () => {
+  const api = recordOperations();
+  const data = [];
+  const p = api.createProfile(data," a-01 ");
+  assert.equal(p.code,"A-01");
+  assert.throws(() => api.createProfile(data,"a-01"), /đã tồn tại/);
+  assert.throws(() => api.createProfile(data,"<alert>"));
+  for (const text of ["","HGB 14","PLT -1 G/L","WBC 1 G/L\nWBC 2 G/L","WBC 8 G/L\nchưa rõ"]) {
+    assert.throws(() => api.save(p,{...panel,text}));
+  }
+  for (const date of ["2025-02-29","2999-01-01","02/01/25"]) assert.throws(() => api.save(p,{...panel,date}));
+  assert.equal(p.visits.length,0);
+  const v = api.save(p,panel);
+  assert.equal(v.items[0].gt,146);
+  assert.equal(v.items[0].goc,"14.6 g/dL");
+  assert.throws(() => api.save(p,{...panel,text:"WBC 7.2 G/L\nHGB 146 g/L"}), /trùng/);
+  api.save(api.createProfile(data,"A-02"),panel);
+  assert.equal(p.visits.length,1);
+});
+
+test("Cần đối chiếu để duyệt, cần lý do để thu hồi và giữ phiên bản gốc khi sửa", () => {
+  const api = recordOperations();
+  const p = api.createProfile([],"A-01");
+  const v = api.save(p,panel);
+  const update = {...panel, id:v.id, text:"HGB 142 g/L", submit:true, rule:"CBC-new"};
+  assert.equal(api.printable(v),false);
+  assert.throws(() => api.transition(v,"approve",reviewer));
+  api.transition(v,"send");
+  assert.throws(() => api.save(p,update));
+  assert.throws(() => api.transition(v,"reject",reviewer));
+  assert.throws(() => api.transition(v,"approve",{checked:true}));
+  assert.throws(() => api.transition(v,"approve",{reviewer:"BS-02"}));
+  api.transition(v,"approve",reviewer);
+  assert.equal(v.decision.reviewer,"BS-02");
+  assert.equal(api.printable(v),true);
+  assert.equal(api.printable({...v,revision:90}),false);
+  assert.throws(() => api.save(p,update));
+  assert.throws(() => api.transition(v,"revoke",reviewer));
+  api.transition(v,"revoke",{...reviewer,note:"Đổi số liệu"});
+  assert.equal(api.printable(v),false);
+  assert.throws(() => api.transition(v,"send"));
+  api.save(p,update);
+  assert.equal(v.revision,2);
+  assert.equal(v.status,"pending");
+  const before = v.history.find(e => e.action === "edit").before;
+  assert.equal(before.items[0].gt,146);
+  assert.equal(before.decision.note,"Đổi số liệu");
+  assert.equal(before.rule,panel.rule);
+  assert.equal(v.rule,"CBC-new");
+  assert.equal(v.decision,null);
+  api.transition(v,"reject",{...reviewer,note:"Đối chiếu đơn vị"});
+  assert.equal(v.status,"returned");
+  assert.equal(p.visits.length,1);
+});
+
+test("Đồ thị theo ngày bỏ qua chỉ số thiếu, lọc được các phiếu đã duyệt", () => {
+  const api = recordOperations();
+  const p = api.createProfile([],"A-01");
+  const v = api.save(p,{...panel,submit:true});
+  api.transition(v,"approve",reviewer);
+  api.save(p,{...panel,date:"2025-04-10",text:"HGB 132 g/L"});
+  api.save(p,{...panel,date:"2025-04-05",text:"WBC 6 G/L"});
+  assert.deepEqual(Array.from(api.series(p,"HGB"),r => r.item.gt),[132,146]);
+  assert.deepEqual(Array.from(api.series(p,"HGB",true),r => r.item.gt),[146]);
+  assert.equal(api.series(p,"PLT").length,0);
+});
+
+test("Diễn giải AI phải qua kiểm tra lại trước khi lưu, bản sửa quay về mẫu theo luật", () => {
+  const api = recordOperations();
+  const p = api.createProfile([],"A-01");
+  const answer = {items:[{code:"WBC",explanation:"Trong khoảng tham chiếu."}],closing:"Kết quả nằm trong khoảng."};
+  const ai = {model:"mock",out:answer};
+  assert.throws(() => api.save(p,{...panel,ai}),/chưa qua kiểm tra/);
+  const v = api.save(p,{...panel,ai,text:"WBC 7.2 G/L"});
+  answer.items[0].explanation = "Đã thay đổi";
+  assert.equal(v.items[0].sentence,"Trong khoảng tham chiếu.");
+  assert.equal(v.source,"AI · mock");
+  api.save(p,{...panel,id:v.id});
+  assert.equal(v.source,"Mẫu theo luật");
+  assert.equal(v.closing,"");
 });

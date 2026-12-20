@@ -55,6 +55,10 @@ function summaryClips(items, skipped) {
 
 const piperRate = 22050;
 let audioBank;
+function piperBank() {
+  audioBank ??= loadPiper().catch(error => { audioBank = null; throw error; });
+  return audioBank;
+}
 async function loadPiper() {
   if (location.protocol === "file:") {
     throw new Error("Mở bản web hoặc localhost để nghe Piper.");
@@ -138,8 +142,7 @@ function initPlayer() {
       stopListener = () => idle();
     }
     try {
-      audioBank ??= loadPiper().catch(error => { audioBank = null; throw error; });
-      const bank = await audioBank;
+      const bank = await piperBank();
       if (id !== luotDoc) return;
       const { segments, duration, wav } = joinClips(bank, selected);
       function tick(current) {

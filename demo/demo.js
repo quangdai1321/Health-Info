@@ -1,5 +1,9 @@
 "use strict";
 const icons = {
+ people:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-2c0-5 14-5 14 0v2m0-17q6 4 0 8m3 4q3 1 3 5"/>',
+ folder:'<path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM12 11v6m-3-3h6"/>',
+ lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
  trend:'<path d="M3 3v18h18M7 15l4-5 3 2 7-8m-6 0h6v6"/>',
  print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/>',
@@ -301,8 +305,9 @@ function khoa(tat) {
   ["btVd", "btAnh", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
   $("phieu").readOnly = tat;
   const invalid = !parsed.ket.length || new Set(parsed.ket.map(k => k.code)).size !== parsed.ket.length;
-  for (const id of ["btLocal", "btHe", "printPanel"]) $(id).disabled = tat || invalid;
+  for (const id of ["btLocal", "btHe", "printPanel", "savePanel"]) $(id).disabled = tat || invalid;
   for (const id of ["compare", "localMode", "aiMode"]) $(id).disabled = tat;
+  $("recordsLink").setAttribute("aria-disabled", tat);
   $("btAnh").disabled = tat || localMode;
   $("btRaw").disabled = localMode || tat || !$("phieu").value.trim();
 }
@@ -463,7 +468,7 @@ $("btHe").onclick = async () => {
     dat($("he"), $("he").innerHTML + dong + `<div class="${r.kq.nhanPhieu === "kham_som" ? "loi" : r.kq.nhanPhieu === "theo_doi" ? "canh" : "ok"}"
          style="margin-top:12px"><b>${thoat(r.out.closing)}</b></div>`);
     veBaoCao(r, nhatKy, mucChung);
-    ketQuaCuoi = r;
+    ketQuaCuoi = { ...r, model: $("model").value };
     $("hangDoc").hidden = false;
     $("ttDoc").textContent = "";
     lichSuHoi = [];
@@ -554,7 +559,7 @@ for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
   });
 }
 document.addEventListener("paste", e => {
-  if (localMode || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
+  if ($("workspace").hidden || localMode || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
   const image = [...(e.clipboardData?.items || [])].find(item => item.type.startsWith("image/"));
   if (image) { e.preventDefault(); quetAnh(image.getAsFile()); }
 });

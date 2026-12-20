@@ -24,7 +24,10 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET" || req.headers.has("Range")) return;
   // No runtime caching, query strings, external origins, API responses or uploads.
-  const target = req.url === urlFor("") ? urlFor("index.html") : req.url;
+  // A navigation such as /#records can include its fragment in a fetch event.
+  const address = new URL(req.url);
+  address.hash = "";
+  const target = address.href === urlFor("") ? urlFor("index.html") : address.href;
   if (!paths.has(target)) return;
   event.respondWith((async () => {
     const cached = await (await caches.open(cacheName)).match(target);

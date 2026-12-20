@@ -87,6 +87,7 @@ function initComparison() {
   // raw text, images, model responses, speech keys or connection details.
   window.addEventListener("beforeprint", () => {
     const sheet = $("printSheet");
+    if ($("records").hidden === false || $("recDialog").open) return;
     const comparing = dialog.open && pair;
     const title = comparing ? "So sánh hai phiếu" : "Bảng chỉ số công thức máu";
     let body;
@@ -101,7 +102,7 @@ function initComparison() {
           <td>${Number(k.gt.toPrecision(12))} ${thoat(k.dv)}</td><td>${k.thap}–${k.cao}</td>
           <td>${shortName[k.muc]}</td></tr>`).join("")}</tbody></table>`;
     } else body = "<p>Kiểm tra dữ liệu và các mã trùng trước khi in.</p>";
-    sheet.innerHTML = `<b>HealthInfo · DEMO V2</b><h1>${title}</h1>${body}
+    sheet.innerHTML = `<b>HealthInfo · DEMO V3 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
       <p>Bản minh họa nghiên cứu. Không dùng để chẩn đoán. Đối chiếu với phiếu xét nghiệm gốc.</p>`;
   });
   window.addEventListener("afterprint", () => $("printSheet").replaceChildren());

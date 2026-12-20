@@ -1,0 +1,123 @@
+nav a:has(.nav-long){gap:0}
+nav a:has(.nav-long) svg{margin-left:6px}
+.nav-long{white-space:pre}
+#savePanel{padding:7px 11px;color:var(--deep);background:var(--wash);font-size:13px;border-color:transparent}
+#savePanel svg{width:17px}
+#records{overflow-wrap:anywhere}
+.rec-title{margin:30px 0 22px}
+.rec-title p{font-size:14px}
+.rec-layout{display:grid;grid-template-columns:minmax(268px,25%) minmax(0,1fr);gap:20px;align-items:start}
+#recordDetail{display:grid;gap:18px;min-width:0}
+#records select{width:auto;font-weight:600;max-width:100%;background:var(--paper);height:38px;padding:6px 10px}
+#recMessage:not(:empty),.rec-tip{font-size:14px;background:var(--wash);border-radius:11px;padding:12px 16px;color:var(--deep);margin:12px 0 16px}
+.directory .segmented button{flex:1;white-space:nowrap;padding:7px 4px}
+#queueCount,.waiting{border-radius:14px;padding:2px 9px;background:var(--sand);color:var(--warn);font-size:12px;white-space:nowrap}
+#findPatient{margin:18px 0 12px}
+#patientList{max-height:60vh;overflow-y:auto;margin-top:12px}
+#patientList button{background:var(--paper);width:100%;text-align:left;justify-content:space-between;border:1px solid transparent;margin:3px 0;padding:14px 12px;border-radius:12px}
+#patientList strong{font-size:15px;display:block;overflow-wrap:anywhere}
+#patientList small{display:block;font-weight:400;margin-top:4px;font-size:12px}
+#patientList svg,.rec-more svg{transform:rotate(-90deg);width:16px;color:var(--muted)}
+#patientList button[aria-pressed=true]{background:var(--wash);color:var(--deep);border-color:color-mix(in srgb,var(--blue) 32%,transparent)}
+.rec-chart-card>.row:first-child{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.profile-icon{background:var(--wash);color:var(--blue);display:grid;place-items:center;width:46px;height:46px;border-radius:13px}
+.profile-icon svg{width:24px;height:24px}
+#selectedCode{font-size:20px;margin-bottom:3px}
+.chart-head{margin:20px 0 5px}
+.chart-head h3{font-size:16px}
+#trendText{font-size:14px;margin-top:5px}
+#trendText strong{color:var(--deep)}
+#trend svg{width:100%;height:auto;display:block;overflow:visible;font:12px "Segoe UI",sans-serif;fill:var(--muted)}
+#trend circle{cursor:pointer}
+#trend circle:hover{stroke-width:5px}
+#trendFooter{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#trendFooter span:first-child,#trendFooter span:nth-child(2){color:var(--deep)}
+#trendFooter span:nth-child(3){color:var(--ok)}
+#trendFooter span:nth-child(3)::before{content:"";display:inline-block;width:16px;height:11px;background:var(--mint);border-radius:3px;margin-right:6px}
+#trendFooter details{margin-left:auto}
+#trendFooter details[open]{flex-basis:100%}
+#trendFooter button{display:block;font-size:13px}
+#visits{margin-top:14px}
+#visits button{background:var(--paper);display:grid;width:100%;grid-template-columns:1.2fr .8fr 1fr 1fr 1fr;text-align:left;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 5px;font-size:14px}
+#visits button:last-child{padding-bottom:7px}
+#visits button:hover,#patientList button:hover{background:var(--wash)}
+.rec-count,.rec-more{font-size:13px}
+.rec-count{color:var(--muted);font-weight:400}
+.rec-more{justify-self:end;color:var(--deep)}
+.rec-date svg{color:var(--muted);margin-right:4px}
+.pill.state-draft{--tone:var(--muted);--tint:var(--soft)}
+.pill.state-pending{--tone:var(--warn);--tint:var(--sand)}
+.pill.state-approved{--tone:var(--ok);--tint:var(--mint)}
+.pill.state-returned{--tone:var(--red);--tint:var(--blush)}
+.pill[class*=state-]::before{background:currentColor}
+.empty-profile,.rec-empty{padding:48px 14px;text-align:center;color:var(--muted)}
+#recDialog{width:min(610px,95vw);overflow-wrap:anywhere}
+#recDialog .heading{flex-wrap:nowrap;margin-bottom:10px}
+#recDialog label:not(.rec-check){display:grid;gap:6px;margin-top:15px;font-size:14px;font-weight:600}
+#recDialog textarea{width:100%;resize:vertical;color:var(--ink);font-size:14px;line-height:1.5;background:var(--soft);border-radius:10px;padding:10px;border:1px solid var(--border);font-weight:400}
+#visitInput{font-family:Consolas,monospace!important}
+#recDialog .rec-check{margin-top:14px}
+.rec-check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.rec-check input{width:17px;height:17px;flex:none;accent-color:var(--blue);margin:0}
+#recButtons{justify-content:flex-end}
+#formError:not(:empty){color:var(--alert);padding:10px;border-radius:10px;background:var(--blush)}
+.danger{background:var(--blush);color:var(--red)}
+.visit-voice{background:var(--wash);margin:12px 0;border-radius:10px;padding:8px;gap:8px}
+.visit-voice small{flex:1 1 150px}
+.rec-log,.review-box{margin-top:15px;background:var(--soft);border-radius:12px;padding:15px}
+.rec-log{font-size:13px}
+.rec-log summary,#trendFooter summary{color:var(--deep);font-weight:600;cursor:pointer}
+.rec-log>div{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.review-box :is(input,textarea){background:var(--paper)!important}
+#recDialog .rec-table table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;margin:14px 0}
+#recDialog .rec-table td,#recDialog .rec-table th{padding:8px 5px}
+#recDialog .rec-table thead{background:var(--soft)}
+#recDialog .rec-table [colspan]{border-bottom:1px solid var(--line);color:var(--muted);padding-top:0}
+@media(max-width:1120px){
+ .nav-long{display:none}
+ .rec-layout{gap:14px;grid-template-columns:254px minmax(0,1fr)}
+ #visits button{grid-template-columns:1.2fr 1fr 1fr 1fr}
+ .rec-count{display:none}
+}
+@media(max-width:930px){
+ nav{gap:11px}
+ .rec-layout{grid-template-columns:minmax(0,1fr)}
+ .directory{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px 24px}
+ #findPatient{margin:0;grid-column:1/-1;grid-row:2}
+ #patientList{display:flex;gap:6px;overflow:auto;margin:0;grid-column:1/-1}
+ #patientList button{min-width:200px;flex:0 0 210px}
+}
+@media(max-width:640px){
+ .rec-title{margin:20px 0 16px;gap:14px}
+ .rec-title p,.rec-check,#trendText{font-size:13px}
+ .rec-title button,#newVisit,#records select,#recButtons button{font-size:13px;padding:9px}
+ .rec-title>.inline{gap:8px}
+ .directory{gap:6px;grid-template-columns:1fr}
+ .directory .segmented{grid-row:3}
+ #patientList{grid-row:4}
+ #patientList button{padding:9px;min-width:172px;flex-basis:172px}
+ .profile-icon,.rec-more,.rec-date svg{display:none}
+ #records h2{font-size:16px}
+ #records .inline{gap:6px}
+ #records .row{gap:9px}
+ .rec-chart-card>.row:first-child{padding-bottom:12px}
+ .chart-head{margin-top:14px}
+ .chart-head .inline{width:100%;justify-content:space-between}
+ #trendFooter{font-size:12px;gap:6px 12px}
+ #visits button{grid-template-columns:1fr .95fr .85fr;gap:3px;font-size:12px;padding:12px 0}
+ #visits .pill{white-space:normal}
+ #recDialog input:not([type=checkbox]),#recDialog textarea,#findPatient{font-size:16px}
+ #recDialog .rec-table table{font-size:12px}
+ #recDialog .rec-table th,#recDialog .rec-table td{padding:6px 3px}
+ #recDialog .review-box{padding:12px}
+ #recButtons{gap:8px}
+ #recDialog h2{font-size:17px}
+}
+@media(max-width:380px){
+ nav a,nav #compare{font-size:10px}
+ nav{gap:3px}
+}
+@media print{
+ #printSheet{overflow-wrap:anywhere}
+ #printSheet .rec-table td[colspan]{padding-top:0}
+}

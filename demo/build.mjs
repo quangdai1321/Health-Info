@@ -10,9 +10,11 @@ mkdirSync(join(output, "reports"), { recursive: true });
 const files = [
   "index.html", "demo.css", "demo.js", "cells.webp", "piper-vi.mp3", "player.js",
   "_chiso.js", "pipeline.js", "giong_doc.js", "hoi_dap.js", "offline.js",
-  "compare.js", "models.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+  "compare.js", "models.js", "records.js", "clinic.js", "records.css", "vault.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "reports/index.html",
 ];
+const rules = createHash("sha256").update(readFileSync(join(demo, "_chiso.js")))
+  .update(readFileSync(join(demo, "pipeline.js"))).digest("hex").slice(0, 10);
 const template = readFileSync(join(demo, "sw-template.js"), "utf8");
 const hash = createHash("sha256").update(template);
 for (const file of files) {
@@ -20,6 +22,7 @@ for (const file of files) {
   let data = readFileSync(join(root, file));
   if (file === "index.html") {
     data = Buffer.from(data.toString("utf8")
+      .replace('data-rules="CBC-v3"', `data-rules="CBC-${rules}"`)
       .replace("../reports/index.html", "reports/index.html")
       .replace('data-build="source"', 'data-build="pwa"'));
   }
@@ -28,4 +31,4 @@ for (const file of files) {
 }
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v2 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v3 · ${version} · ${files.length} assets`);

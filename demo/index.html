@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="vi" data-build="source">
+<html lang="vi" data-build="source" data-rules="CBC-v3">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo · Diễn giải xét nghiệm máu</title>
+  <title>HealthInfo V3 · Diễn giải xét nghiệm máu</title>
   <meta name="description" content="Thử phân loại các chỉ số công thức máu và so sánh hai cách diễn giải với AI trong nghiên cứu HEALTHINFO IV.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="records.css">
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem("HI26.theme") || "light"; } catch {}
   </script>
@@ -19,9 +20,10 @@
   <div class="wrap row">
     <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
     <nav aria-label="Điều hướng">
-      <a href="#phieu" aria-current="page">Diễn giải CBC</a>
+      <a id="cbcLink" href="#phieu" aria-current="page">Diễn giải CBC</a>
+      <a id="recordsLink" href="#records">Hồ sơ</a>
       <button id="compare" aria-haspopup="dialog">So sánh phiếu</button>
-      <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo thực nghiệm <i data-icon="external"></i></a>
+      <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo<span class="nav-long"> thực nghiệm</span> <i data-icon="external"></i></a>
     </nav>
     <div class="inline tools">
       <button id="appState" aria-label="Cài ứng dụng và kiểm tra ngoại tuyến" aria-haspopup="dialog">
@@ -32,10 +34,10 @@
     </div>
   </div>
 </header>
-<main class="wrap">
+<main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V2</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V3</div>
     <h1>Diễn giải xét&nbsp;nghiệm máu</h1>
     <p>Xem kết quả theo luật tại máy hoặc dùng AI để diễn giải.</p>
   </section>
@@ -107,8 +109,11 @@
       </div>
       <div id="rejected"></div>
       <div id="docphieu"></div>
-      <div class="row research"><span>Phân loại theo quy tắc nghiên cứu, không dùng để chẩn đoán.</span>
-        <button class="quiet" id="printPanel"><i data-icon="print"></i>In phiếu</button>
+      <div class="row research"><span>Bản nghiên cứu, không dùng để chẩn đoán.</span>
+        <div class="inline save-tools">
+          <button class="quiet" id="printPanel"><i data-icon="print"></i>In nháp</button>
+          <button id="savePanel"><i data-icon="folder"></i>Lưu vào hồ sơ</button>
+        </div>
       </div>
     </section>
   </div>
@@ -151,13 +156,86 @@
   </footer>
 </main>
 
+<main id="records" class="wrap" hidden>
+  <div class="row rec-title">
+    <div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V3</div>
+      <h1>Hồ sơ xét nghiệm</h1>
+      <p id="storageLabel"></p>
+    </div>
+    <div class="inline">
+      <button id="vaultAction"><i data-icon="lock"></i><span id="vaultLabel">Kho trên máy</span></button>
+      <button class="primary" id="newProfile"><i data-icon="plus"></i>Tạo hồ sơ</button>
+    </div>
+  </div>
+  <p id="recMessage" role="status"></p>
+  <div class="rec-layout">
+    <aside class="card directory">
+      <div class="row"><h2><i data-icon="people"></i>Danh sách</h2><small id="patientCount"></small></div>
+      <input type="search" id="findPatient" placeholder="Tìm mã hồ sơ" aria-label="Tìm mã hồ sơ" autocomplete="off">
+      <div class="segmented" role="group" aria-label="Lọc hồ sơ">
+        <button id="allPatients" aria-pressed="true">Tất cả</button>
+        <button id="pendingPatients" aria-pressed="false">Chờ duyệt <span id="queueCount"></span></button>
+      </div>
+      <div id="patientList"></div>
+    </aside>
+    <div id="recordDetail">
+      <section class="card rec-chart-card">
+        <div class="row">
+          <div class="inline"><span class="profile-icon"><i data-icon="people"></i></span>
+            <div><h2 id="selectedCode"></h2><small id="profileSummary"></small></div>
+          </div>
+          <div class="inline">
+            <button id="newVisit"><i data-icon="plus"></i>Thêm phiếu</button>
+            <button class="icon" id="profileActions" title="Quản lý hồ sơ" aria-label="Quản lý hồ sơ"><i data-icon="settings"></i></button>
+          </div>
+        </div>
+        <div class="chart-head row">
+          <div><h3>Diễn biến chỉ số</h3><p id="trendText"></p></div>
+          <div class="inline">
+            <label class="rec-check"><input type="checkbox" id="approvedOnly">Chỉ đã duyệt</label>
+            <select id="metric" aria-label="Chọn chỉ số theo dõi"></select>
+          </div>
+        </div>
+        <div id="trend"></div>
+        <div id="trendFooter"></div>
+      </section>
+      <section class="card visits-card">
+        <div class="row"><h2><i data-icon="clock"></i>Lịch sử xét nghiệm</h2>
+          <select id="statusFilter" aria-label="Lọc trạng thái">
+            <option value="">Mọi trạng thái</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="draft">Bản nháp</option>
+            <option value="returned">Cần sửa</option>
+            <option value="approved">Đã duyệt</option>
+          </select>
+        </div>
+        <div id="visits"></div>
+      </section>
+    </div>
+    <div class="card empty-profile" id="noProfile" hidden></div>
+  </div>
+  <footer><p>Chỉ dùng mã ẩn danh và dữ liệu giả lập. Luồng duyệt mô phỏng, chưa xác minh danh tính bác sĩ.</p></footer>
+</main>
+
+<dialog id="recDialog" aria-labelledby="recDialogTitle">
+  <div class="row heading"><h2 id="recDialogTitle"></h2>
+    <button class="icon" id="recClose" aria-label="Đóng hộp thoại"><i data-icon="close"></i></button>
+  </div>
+  <form id="recForm" autocomplete="off">
+    <div id="recFields"></div>
+    <p role="alert" id="formError"></p>
+    <div class="row" id="recButtons"></div>
+  </form>
+</dialog>
+
 <dialog id="appDialog" aria-labelledby="appTitle">
   <div class="row heading">
     <h2 id="appTitle"><i data-icon="download"></i>HealthInfo trên máy</h2>
     <button class="icon" aria-label="Đóng" data-close="appDialog"><i data-icon="close"></i></button>
   </div>
   <div class="statusNote" id="cacheDetails" role="status"></div>
-  <p>Bản ngoại tuyến gồm giao diện, bộ luật, giọng Piper và báo cáo thực nghiệm. Bộ nhớ đệm của ứng dụng chỉ giữ các tệp này.</p>
+  <p>Bản ngoại tuyến gồm giao diện, bộ luật, giọng Piper và báo cáo thực nghiệm. Hồ sơ chỉ được lưu lâu dài khi bạn mở kho có mật khẩu.</p>
   <h3>Chế độ tại máy</h3>
   <p>Nhập văn bản, xem giải thích theo luật, so sánh hai phiếu, nghe tóm tắt và in. Chế độ này tắt quét ảnh, micro, Ollama và giọng trực tuyến.</p>
   <h3 id="installTitle">Cài ứng dụng</h3>
@@ -305,7 +383,10 @@
 <script src="player.js"></script>
 <script src="models.js"></script>
 <script src="compare.js"></script>
+<script src="clinic.js"></script>
+<script src="vault.js"></script>
 <script src="demo.js"></script>
+<script src="records.js"></script>
 <script src="offline.js"></script>
 </body>
 </html>

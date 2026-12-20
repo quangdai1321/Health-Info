@@ -1,10 +1,51 @@
-# HealthInfo Demo V2 — Diễn giải công thức máu
+# HealthInfo Demo V3 — Diễn giải công thức máu
 
 [Mở bản demo](https://health-info-demo.vercel.app/) hoặc xem [báo cáo thực nghiệm](https://health-info-demo.vercel.app/reports/index.html).
 
 Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
 Chỉ dùng dữ liệu đã ẩn danh. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+## Thử quy trình hồ sơ
+
+Mở [Hồ sơ](https://health-info-demo.vercel.app/#records). Phiên thử có ba hồ sơ giả lập.
+Thay đổi ở phiên này chỉ tồn tại đến khi tải lại trang.
+
+1. Chọn **MAU-001**, đổi chỉ số từ WBC sang HGB hoặc PLT. Biểu đồ sắp xếp theo ngày,
+   bỏ qua lần thiếu chỉ số và dùng giá trị đã quy đổi. Vùng xanh chỉ hiện khi các
+   phiếu cùng khoảng tham chiếu. Chọn **Chỉ đã duyệt** hoặc mở một điểm để xem phiếu.
+2. Chọn **Chờ duyệt**, mở phiếu và kiểm tra giá trị gốc, đơn vị, kết quả quy đổi
+   cùng lời giải thích. Điền mã thử như `BS-01`, đánh dấu đã đối chiếu rồi duyệt.
+   Có thể yêu cầu sửa hoặc thu hồi duyệt kèm lý do. Phiếu đã duyệt hỗ trợ nghe
+   tóm tắt bằng Piper tại máy và in riêng phiên bản đó. Các bản in trong ứng dụng
+   đều ghi rõ mục đích minh họa.
+3. Chọn **Tạo hồ sơ** rồi **Thêm phiếu**, hoặc **Lưu vào hồ sơ** từ màn hình CBC.
+   Chỉ dùng mã giả lập. Ngày không được ở tương lai. Mọi dòng phải nhận diện được
+   và mỗi mã chỉ xuất hiện một lần. Hệ thống kiểm tra phiếu trùng trong cùng ngày.
+4. Có thể lưu nháp hoặc chuyển duyệt. Phiếu đang chờ và đã duyệt không sửa trực tiếp.
+   Khi sửa phiếu được trả về, phiên bản trước và ghi chú có trong **Nhật ký và phiên bản**.
+   Mỗi phiên bản giữ nguyên dữ liệu, khoảng tham chiếu và lời giải thích đã lưu.
+   Bản đóng gói còn ghi mã phiên bản bộ luật. Chỉ lưu lời AI khi chọn thêm sau
+   khi chạy đủ bốn tầng và lời giải thích qua kiểm tra lại. Sửa phiếu sẽ dùng mẫu theo luật.
+
+### Lưu trên máy và giới hạn
+
+Để thử lưu qua nhiều lần mở, chọn **Kho trên máy** trước khi tạo hồ sơ. Kho mới trống,
+tách riêng khỏi phiên thử. Chỉ dữ liệu đã lưu từ biểu mẫu hồ sơ được giữ lại.
+Phiếu đang soạn ở màn hình CBC tách biệt với kho, có thể bấm **Xóa hết** để xóa khỏi màn hình.
+
+- Mỗi địa chỉ web và hồ sơ trình duyệt có kho riêng trong IndexedDB. Kho dùng
+  Web Crypto với PBKDF2-SHA256 600.000 vòng, muối ngẫu nhiên, AES-GCM 256 bit và IV mới mỗi lần ghi.
+  Mật khẩu tối thiểu 10 ký tự. Không có chức năng khôi phục mật khẩu hay sao lưu tự động.
+  Xóa dữ liệu trang, dùng chế độ riêng tư hoặc bị thu hồi dung lượng có thể làm mất kho.
+- Bấm **Khóa kho** sau khi thử. Trang tự khóa sau 10 phút không tương tác.
+  Khi hai thẻ mở cùng kho, thẻ có dữ liệu cũ sẽ bị chặn ghi, nghe và in.
+  Khóa rồi mở lại để tải dữ liệu mới. Nút bánh răng bên cạnh **Thêm phiếu** cho phép
+  xóa cả hồ sơ và lịch sử sau khi nhập đúng mã xác nhận.
+- Màn hình hồ sơ không gửi số đo đến dịch vụ AI hoặc dịch vụ đọc giọng trực tuyến.
+  Ảnh gốc và nội dung trò chuyện không đưa vào kho. Mã người duyệt do người dùng tự khai.
+  Chưa có xác thực bác sĩ, phân quyền, nhật ký chống sửa đổi hay đồng bộ nhiều máy.
+  Chỉ dùng dữ liệu giả lập. Đây là bản nghiên cứu, chưa dùng cho quy trình khám thực tế.
 
 ## Dùng ngoại tuyến
 
@@ -21,13 +62,13 @@ khi trình duyệt thu hồi bộ nhớ, cần mở trang khi có mạng để t
 - **So sánh phiếu** dùng phiếu đang nhập và một phiếu trước dán vào hộp thoại.
   Chỉ so sánh mã xuất hiện đúng một lần trên cả hai phiếu sau khi chuẩn hóa.
   Mã thiếu, mã trùng và dòng bị từ chối được báo riêng. Đóng hộp thoại để xóa phiếu trước.
-- **In phiếu** và **In so sánh** in các chỉ số đã nhận. Dữ liệu nhập thô, ảnh và văn bản
+- **In nháp** và **In so sánh** in bản nháp của các chỉ số đã nhận. Dữ liệu nhập thô, ảnh và văn bản
   mô hình không được đưa vào bản in. Tệp do người dùng lưu hoặc in nằm ngoài quản lý của ứng dụng.
 
 Bộ nhớ đệm ngoại tuyến lưu cố định các tệp giao diện, giọng Piper, bộ luật và báo cáo
 nghiên cứu công khai. Danh sách tệp nằm trong `build.mjs`. Mã xử lý yêu cầu nằm trong
 `sw-template.js`. Các tùy chọn như chế độ, giọng, tốc độ và địa chỉ Ollama có thể được
-nhớ trong trình duyệt. Ứng dụng không tạo hồ sơ bệnh nhân. Phiếu hiện tại không được
+nhớ trong trình duyệt. Phiếu đang nhập trên màn hình CBC không được
 khôi phục khi tải lại. Khi có phiên bản mới, bấm **Bản mới** để cập nhật sau khi
 hoàn tất thao tác đang làm.
 
@@ -114,7 +155,7 @@ hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trê
 ## Nghe tóm tắt bằng Piper
 
 Bấm **Nghe tóm tắt** ngay dưới bảng đếm chỉ số trên Vercel hoặc localhost. Không cần chạy
-Ollama hay cài giọng Việt. Bản V2 tải trước tệp `piper-vi.mp3` (khoảng 404 kB) cùng các tệp ngoại tuyến.
+Ollama hay cài giọng Việt. Bản V3 tải trước tệp `piper-vi.mp3` (khoảng 404 kB) cùng các tệp ngoại tuyến.
 Mọi phiếu đều dùng chung tệp âm thanh này. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
 Khi mở thẳng bằng `file://`, trình duyệt có thể cấm tải tệp. Hãy dùng máy chủ localhost ở trên.
 
@@ -181,7 +222,7 @@ qua kiểm tra. Một mẫu nhỏ chỉ giúp thử kết nối và tốc độ.
 Khi mở trực tiếp `demo/index.html` trên máy cá nhân, có thể chép `khoa.mau.js` thành
 `khoa.js` trong thư mục `demo` rồi thêm khóa. Không đưa tệp này lên GitHub hoặc máy chủ.
 Bản build và Vercel không bao gồm `khoa.js`. Muốn dùng Gemini, nhập khóa trong **Cài đặt**
-trên trình duyệt cá nhân. Bản mới chỉ giữ khóa vừa nhập trong phiên trang hiện tại. Nếu từng lưu khóa ở bản cũ, hãy xóa dữ liệu trang trên máy dùng chung.
+trên trình duyệt cá nhân. Bản mới chỉ giữ khóa vừa nhập trong phiên trang hiện tại. Xóa dữ liệu trang để gỡ khóa từ bản cũ cũng sẽ xóa kho hồ sơ.
 
 ## Hỏi đáp sau khi có kết quả
 
@@ -241,7 +282,9 @@ hơn vì mô hình phải nạp vào bộ nhớ, nên **hãy chạy thử một 
 
 Chạy `node --test tests/demo.test.mjs` tại thư mục gốc. Để kiểm tra chế độ ngoại tuyến,
 chạy `node demo/build.mjs` rồi `python tests/check_demo_offline.py` trong môi trường
-có Playwright và Chrome. Bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu tổng hợp.
+có Playwright và Chrome. Chạy thêm `python tests/check_records.py` để thử tạo kho, duyệt,
+in, nghe, khởi động lại ngoại tuyến, xung đột giữa các thẻ và xóa hồ sơ.
+Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả lập.
 
 ## File
 
@@ -249,6 +292,7 @@ có Playwright và Chrome. Bài thử dùng hồ sơ tạm, máy chủ localhost
 |---|---|
 | `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
 | `offline.js`, `manifest.webmanifest`, `sw-template.js` | Cài ứng dụng, cập nhật và mở ngoại tuyến |
+| `clinic.js`, `records.js`, `records.css`, `vault.js` | Hồ sơ, diễn biến, quy trình duyệt và kho mã hóa |
 | `compare.js`, `models.js` | So sánh phiếu, in và đo nhiều mô hình |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
 | `player.js`, `piper-vi.mp3` | Ghép tóm tắt bằng giọng nữ Piper |
