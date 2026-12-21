@@ -39,6 +39,7 @@
   let selected = profiles[0].code;
   let queueOnly = false;
   let working = false;
+  let trialChanged = false;
   let printPermit;
   const active = () => profiles.find(p => p.code === selected);
   const message = text => { $("recMessage").textContent = text; };
@@ -169,7 +170,10 @@
     if (RecordVault.unlocked()) {
       await RecordVault.save(next);
       if (!RecordVault.unlocked()) return;
-    } else temporary = next;
+    } else {
+      temporary = next;
+      trialChanged = true;
+    }
     profiles = next;
     selected = code;
     resetFilters();
@@ -515,7 +519,7 @@
       return;
     }
     const {v} = printPermit;
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4.4 · ĐÃ DUYỆT MÔ PHỎNG</b>
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.5 · ĐÃ DUYỆT MÔ PHỎNG</b>
       <h1>Phiếu xét nghiệm · Bản ${v.revision}</h1>
       <table><thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
       <tbody>${v.items.map(k => {
@@ -555,7 +559,8 @@
   }
 
   function navigate() {
-    const records = location.hash === "#records";
+    const vault = location.hash === "#vault";
+    const records = location.hash === "#records" || vault;
     if (records && busy) {
       history.replaceState(null,"",location.pathname + location.search);
       return;
@@ -567,13 +572,20 @@
     $(records ? "cbcLink" : "recordsLink").removeAttribute("aria-current");
     $(records ? "recordsLink" : "cbcLink").setAttribute("aria-current","page");
     if (records) render();
+    if (vault) {
+      history.replaceState(null,"",location.pathname + location.search + "#records");
+      if (!RecordVault.unlocked()) $("vaultAction").click();
+    }
     if (records || location.hash === "#phieu") window.scrollTo(0,0);
   }
-  $("myHealthLink").onclick = e => {
-    if (busy || working || !confirmIfLeaving()) e.preventDefault();
-  };
+  for (const id of ["myHealthLink","loginLink","miniOpen"]) {
+    $(id).onclick = e => {
+      if (busy || working || !confirmIfLeaving()) return e.preventDefault();
+      dungDoc();
+    };
+  }
   function confirmIfLeaving() {
-    if (sampleText() && $("records").hidden && !temporary.some(p => p.personalLink)) return true;
+    if (sampleText() && !trialChanged && !$("labRanges").value.trim() && !temporary.some(p => p.personalLink)) return true;
     return confirm("Mở Sức khỏe của tôi? Trang sẽ đóng phiên này. Phiếu chưa lưu và thay đổi ở phiên thử sẽ mất.");
   }
   $("recordsLink").onclick = e => { if (busy) e.preventDefault(); };

@@ -118,7 +118,7 @@ function initComparison() {
           <td>${Number(k.gt.toPrecision(12))} ${thoat(k.dv)}</td><td>${k.thap}–${k.cao}</td>
           <td>${shortName[k.muc]}</td></tr>`).join("")}</tbody></table>`;
     } else body = "<p>Kiểm tra dữ liệu và các mã trùng trước khi in.</p>";
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4.4 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.5 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
       <p>Bản minh họa nghiên cứu. Không dùng để chẩn đoán. Đối chiếu với phiếu xét nghiệm gốc.</p>`;
   });
   window.addEventListener("afterprint", () => $("printSheet").replaceChildren());

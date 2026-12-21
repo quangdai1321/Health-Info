@@ -38,6 +38,29 @@ def check_personal(browser, url, folder):
         assert not page.locator("#shareSecret").count()
         return path, patient, secret
 
+    # Every route has a distinct destination. Never forward any credentials.
+    page.click("#loginLink")
+    page.wait_for_selector("#access")
+    assert page.get_attribute("#personalTab", "aria-current") == "page"
+    page.fill("#userId", "NV-001")
+    page.fill("#userPass", "synthetic-input")
+    page.click("#staffHint a")
+    page.wait_for_selector("#clinicAccess")
+    assert page.get_attribute("#clinicTab", "aria-current") == "page"
+    assert page.input_value("#userPass") == "" and page.input_value("#userId") == ""
+    assert page.get_attribute("#stationLogin", "href") == "http://127.0.0.1:8174/"
+    assert "noreferrer" in page.get_attribute("#stationLogin", "rel")
+    page.click("#personalTab")
+    page.wait_for_selector("#access")
+    page.click("#browserVault")
+    page.wait_for_selector("#password")
+    page.click("#recClose")
+    page.click("#miniOpen")
+    page.wait_for_selector("#clinicAccess")
+    page.click("#stationHelp summary")
+    assert page.is_visible("#downloadMini")
+    page.goto(url+"#records")
+    page.wait_for_selector("#shareHistory")
     report = export("MAU-001", "first")
     fresh = export("MAU-001", "next")
     other = export("MAU-002", "different")
@@ -102,7 +125,7 @@ def check_personal(browser, url, folder):
     requests = []
     page.on("request", lambda r: requests.append((r.method, r.url)))
     account("create")
-    assert page.is_visible("#empty")
+    assert page.is_visible("#empty") and page.is_hidden(".account-switch")
     receive(report[0], "TEST-X", report[2], "Chưa mở")
     receive(*report)
     assert history() == 5 and page.locator("#plot circle").count() == 5

@@ -18,6 +18,11 @@ def workflow(page, code, origin):
     page.goto(origin)
     page.wait_for_selector("#login")
     passwords = {}
+    assert page.get_attribute("#clinicTab", "aria-current") == "page"
+    assert page.get_attribute("#personalTab", "href") == "https://health-info-demo.vercel.app/me/"
+    page.once("dialog", lambda d: d.dismiss())
+    page.click("#personalTab")
+    assert page.is_visible("#login") and page.url == origin + "/"
 
     def layout():
         for w in [320, 390, 768, 1366]:
@@ -40,10 +45,15 @@ def workflow(page, code, origin):
         page.fill("#password", passwords[user])
         page.click("#login button.primary")
         page.wait_for_selector("#logout")
+        assert page.is_hidden(".account-switch")
+        expected = {"QTV": "Quản lý truy cập", "NV": "Nhập phiếu xét nghiệm", "BS": "Duyệt phiếu xét nghiệm"}
+        page.wait_for_selector("h1")
+        assert expected[user.split("-")[0]] == page.inner_text("h1")
 
     def logout():
         page.click("#logout")
         page.wait_for_selector("#login")
+        assert page.is_visible("#personalTab")
         assert page.evaluate("!sessionStorage.length && !localStorage.length")
 
     def invite(role):

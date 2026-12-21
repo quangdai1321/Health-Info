@@ -1,4 +1,4 @@
-# HealthInfo Demo V4.4 — Phiếu xét nghiệm đa nhóm
+# HealthInfo Demo V4.5 — Phiếu xét nghiệm đa nhóm
 
 Chỉ dùng dữ liệu giả lập. Đọc [phạm vi bảo vệ dữ liệu và lưu ý khi triển khai](PRIVACY.md).
 Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ hết phiên sau 5 phút không hoạt động.
@@ -13,6 +13,16 @@ Khi có cả hai nhóm, ứng dụng mở trước các chỉ số ngoài khoả
 Chọn **Aa** để tăng cỡ chữ. Cuối phần giải thích có **Quay lại phiếu**, **In nháp** và **Lưu vào hồ sơ**. In và lưu vẫn dùng toàn bộ phiếu như ở bảng tổng quan.
 Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
 
+## Chọn nơi đăng nhập
+
+Từ trang chính, chọn **Đăng nhập**. [Trang đăng nhập](https://health-info-demo.vercel.app/me/) có hai lựa chọn.
+
+- **Cá nhân** mở tài khoản trên trình duyệt hoặc ứng dụng đã cài. Mã cá nhân do người dùng tự đặt.
+- **[Phòng khám](https://health-info-demo.vercel.app/me/#clinic)** dẫn đến **Đăng nhập tại trạm**. Trạm phải chạy ngay trên máy đang mở trang. Mã QTV, NV hoặc BS chỉ dùng ở Mini. Quyền do trạm xác định sau khi xác thực.
+- Đường dẫn **Kho hồ sơ trên trình duyệt** ở cuối trang mở hộp thoại mật khẩu của mục Hồ sơ. Kho dùng chung một mật khẩu trên trình duyệt. Đây là luồng mô phỏng độc lập.
+
+Khi chuyển nơi đăng nhập, người dùng nhập lại thông tin ở đúng nơi. Các liên kết không mang theo mã, mật khẩu, phiên hoặc kết quả. Đăng xuất trước khi đổi người dùng. Sau khi nâng cấp từ V4.4, chọn **Bản mới → Tải lại để cập nhật** nếu trình duyệt còn giữ giao diện trước đó.
+
 ## Sức khỏe của tôi
 
 Mở [trang cá nhân](https://health-info-demo.vercel.app/me/) hoặc đường dẫn `/me/` của bản phát hành nội bộ. Chọn **Xem thử với 6 phiếu mẫu** để thử các biểu đồ. Dùng **Cài ứng dụng** trên trình duyệt hỗ trợ để mở trực tiếp trang cá nhân ở lần sau.
@@ -26,7 +36,7 @@ Mở [trang cá nhân](https://health-info-demo.vercel.app/me/) hoặc đường
 
 ## Phòng khám mini trên một máy
 
-Chọn **Phòng khám mini** trên thanh quyền riêng tư của bản phát hành rồi tải [gói ZIP](https://health-info-demo.vercel.app/HealthInfo-Mini.zip).
+Chọn **Phòng khám Mini → Chưa mở được trạm?** rồi tải [gói ZIP](https://health-info-demo.vercel.app/HealthInfo-Mini.zip).
 Giải nén, chạy `node start.mjs` với Node.js 24, mở `http://127.0.0.1:8174/`.
 Xem [hướng dẫn khởi tạo, phân công và thu hồi quyền](mini/README.md). Trạm tách biệt với kho của bản web.
 Nếu chạy từ mã nguồn, dựng bản phát hành trước để tạo `demo/mini/engine.cjs`, sau đó chạy `node demo/mini/start.mjs`.

@@ -4,7 +4,7 @@ header #appState span{display:inline}
 #appState{background:var(--wash);color:var(--deep);font-size:14px}
 #personal{min-height:calc(100dvh - 72px);display:flex;flex-direction:column;overflow-wrap:anywhere}
 #personal>section{width:100%}
-#welcome{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(365px,440px);gap:clamp(32px,8vw,118px);margin:auto;padding:48px 4%}
+#welcome,#clinicAccess{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(365px,440px);gap:clamp(32px,8vw,118px);margin:auto;padding:48px 4%}
 .intro h1{font-size:clamp(32px,4.2vw,54px);letter-spacing:-.05em;margin:10px 0 12px}
 .intro p{font-size:18px;line-height:1.65;max-width:440px;text-wrap:pretty}
 .illustration{padding:18px 22px 6px;background:linear-gradient(140deg,var(--paper),var(--wash));border-radius:18px;margin:24px 0 12px;border:1px solid var(--line);max-width:465px}
@@ -95,7 +95,7 @@ footer{margin-top:auto;padding-top:24px;line-height:1.65}
 footer,footer a{color:var(--muted)}
 footer a:hover{color:var(--deep)}
 @media(max-width:960px){
- #welcome{padding-inline:0;gap:30px}
+ #welcome,#clinicAccess{padding-inline:0;gap:30px}
  .wrap{padding-inline:20px}
  #summaryGrid .card{padding:18px}
  #summaryGrid{gap:12px;grid-template-columns:minmax(0,1.6fr) minmax(272px,1fr)}
@@ -108,7 +108,7 @@ footer a:hover{color:var(--deep)}
  .title{margin:21px 0 18px}
 }
 @media(max-width:730px){
- #welcome{grid-template-columns:minmax(0,1fr);margin:0 auto;gap:16px;padding:25px 0 0;max-width:490px}
+ #welcome,#clinicAccess{grid-template-columns:minmax(0,1fr);margin:0 auto;gap:16px;padding:25px 0 0;max-width:490px}
  .intro h1{margin:6px 0}
  .intro p{font-size:15px}
  .illustration{display:none}
@@ -148,4 +148,41 @@ footer a:hover{color:var(--deep)}
  .actions button,#authTabs button{font-size:12px}
  #summaryGrid .card,.auth{padding:13px}
  #summaryGrid select{max-width:100%}
+}
+.account-switch{display:inline-flex;align-items:stretch;gap:4px;padding:4px;background:var(--soft,#f5f7fb);border:1px solid var(--line);border-radius:13px}
+.account-switch a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);padding:8px 20px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.account-switch a[aria-current]{background:var(--paper,#fff);color:var(--deep,#2447b7);box-shadow:0 1px 5px #2031501c}
+.account-switch a:hover{color:var(--blue)}
+.account-switch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:800px){
+ .account-switch{order:3;width:100%;margin-top:4px}
+ .account-switch a{padding:8px 5px;font-size:13px}
+}
+#clinicAccess .intro h1{font-size:clamp(30px,3.4vw,42px);text-wrap:balance}
+.role-list{display:grid;gap:18px;margin-top:27px}
+.role-list>div{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:14px}
+.role-list strong{display:block;color:var(--ink);font-size:16px}
+.role-list b{display:grid;place-items:center;width:50px;height:48px;flex:none;border-radius:13px;background:var(--wash);border:1px solid var(--line);color:var(--deep);font-size:15px}
+.role-list>div:nth-child(2) b{background:var(--mint);color:var(--ok)}
+.role-list>div:nth-child(3) b{background:var(--blush);color:var(--alert)}
+.station p{font-size:14px;line-height:1.6;margin:14px 0}
+.station-entry{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:10px;text-decoration:none;background:var(--blue);color:var(--paper);font-size:15px;font-weight:600;margin-top:22px}
+.station-entry:hover{filter:brightness(1.08)}
+.address{display:block;text-align:center;margin:8px 0 22px}
+#stationHelp{border-top:1px solid var(--line);padding-top:14px}
+#stationHelp summary,#downloadMini,#staffHint a{cursor:pointer;color:var(--deep);font-size:14px;font-weight:600}
+#downloadMini{display:inline-flex;gap:6px;align-items:center;text-decoration:none}
+#staffHint{padding:10px 12px;background:var(--wash);border-radius:8px}
+@media(max-width:900px){
+ .account-switch a{padding-inline:10px}
+}
+@media(max-width:730px){
+ .role-list{order:3;margin-top:18px;gap:13px}
+ #clinicAccess .intro{display:contents}
+ #clinicAccess .intro p{display:none}
+ #clinicAccess h1{margin:0}
+ #clinicAccess{gap:9px}
+ .station-entry{margin-top:14px}
+ .station p{margin:10px 0}
+ .address{margin-bottom:10px}
 }

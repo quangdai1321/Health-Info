@@ -35,7 +35,6 @@ const Privacy = (() => {
     );
   }
   function init() {
-    $("miniOpen").onclick = () => { dungDoc(); $("miniInfo").showModal(); };
     $("privacyButton").onclick = () => $("privacyInfo").showModal();
     $("quickExit").onclick = $("endSession").onclick = endSession;
     for (const type of ["pointerdown","keydown","input","wheel","touchstart"]) {

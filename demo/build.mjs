@@ -76,4 +76,4 @@ writeFileSync(join(output,"HealthInfo-Mini.zip"),station);
 hash.update(station);
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v4.4 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v4.5 · ${version} · ${files.length} assets`);

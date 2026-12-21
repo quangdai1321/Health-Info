@@ -17,22 +17,19 @@
  #privacyInfo h2{font-size:17px}
 }
 #identityNotice:not(:empty){margin-top:10px;padding:10px;background:var(--sand);color:var(--warn);border-radius:10px}
-#miniOpen{font-size:13px;padding:6px 10px;gap:6px;color:var(--deep);background:var(--wash);border-color:transparent}
-#miniOpen svg,#downloadMini svg{width:17px;height:17px}
-#miniInfo{width:min(565px,95vw);font-size:14px;line-height:1.6}
-.mini-roles{display:grid;gap:10px;margin:18px 0}
-.mini-roles div{display:grid;grid-template-columns:100px 1fr;gap:6px}
-.mini-roles b{color:var(--deep)}
-#miniInfo h3{font-size:16px}
-#miniInfo ol{padding-left:20px}
-#miniInfo code{overflow-wrap:anywhere}
-#downloadMini{border-radius:11px;display:inline-flex;align-items:center;gap:7px;padding:10px 14px;text-decoration:none;font-weight:600}
-#miniInfo .row:last-child{margin-top:18px}
+#miniOpen,#loginLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 11px;border-radius:9px;font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;text-decoration:none}
+#miniOpen{background:var(--wash);color:var(--deep)}
+#loginLink{color:var(--paper);background:var(--blue)}
+#miniOpen svg,#loginLink svg{width:16px;height:16px}
+#miniOpen:hover,#loginLink:hover{box-shadow:0 0 0 2px var(--border)}
+@media(max-width:900px){
+ #privateState{order:3;flex:0 0 100%;font-size:12px}
+}
 @media(max-width:640px){
- #privateBar>.row{display:grid;grid-template-columns:1fr 1fr}
+ #privateBar>.row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  #privateBar small{grid-column:1/-1}
- #miniOpen{font-size:12px;padding:5px;order:4;grid-column:1/-1}
- #quickExit,#privateBar .quiet{font-size:12px;padding:6px 1px;gap:3px}
- .mini-roles div{grid-template-columns:1fr;gap:0}
- #miniInfo h2{font-size:17px}
+ #miniOpen{grid-column:1;grid-row:2}
+ #quickExit{grid-column:2;grid-row:1}
+ #loginLink{grid-column:2;grid-row:2}
+ #quickExit,#privateBar .quiet,#miniOpen,#loginLink{font-size:12px;padding:7px 2px;gap:4px}
 }

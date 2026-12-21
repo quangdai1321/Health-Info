@@ -41,6 +41,7 @@
     mode = page;
     const create = page === "create", restore = page === "restore";
     $("access").reset();
+    $("staffHint").hidden = true;
     $("accessError").textContent = "";
     $("authTabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",b.dataset.page === page));
     $("repeatBox").hidden = !create;
@@ -55,6 +56,36 @@
       restore ? "Chọn tệp .hibak và dùng mã cá nhân, mật khẩu tại thời điểm sao lưu. Tệp phòng khám .hix được mở sau khi đăng nhập." :
       "Dùng tài khoản đã tạo trên trình duyệt này.";
   }
+  const switcher = document.querySelector(".account-switch");
+  $("userId").oninput = () => {
+    $("staffHint").hidden = !/^(QTV|(?:NV|BS)-\d+)$/i.test($("userId").value.trim());
+  };
+  function showLogin() {
+    const clinic = location.hash === "#clinic";
+    if (session) {
+      // Navigation cannot grant a role or carry a logged-in session to Mini.
+      if (clinic) return logout();
+      else return;
+    }
+    if ($("welcome").inert) {
+      epoch++;
+      $("welcome").inert = false;
+    }
+    auth("login");
+    switcher.hidden = false;
+    $("welcome").hidden = clinic;
+    $("clinicAccess").hidden = !clinic;
+    $("appState").hidden = clinic;
+    $("home").hidden = false;
+    for (const [id,on] of [["personalTab",!clinic],["clinicTab",clinic]]) {
+      if (on) $(id).setAttribute("aria-current","page");
+      else $(id).removeAttribute("aria-current");
+    }
+    document.title = (clinic ? "Đăng nhập phòng khám" : "Sức khỏe của tôi")+" · HealthInfo V4.5";
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",showLogin);
+
   // A system file picker can hide the tab on mobile. End the session, but let
   // the picker finish choosing an encrypted file for the next sign-in.
   const fileInput = $("reportFile");
@@ -81,9 +112,8 @@
     for (const id of ["accountLabel","subhead","notice","measure","metricName","amount","plot","legend",
                       "lastDate","recentItems","year","historyRows"]) $(id).replaceChildren();
     $("dashboard").hidden = $("signOut").hidden = $("lockInfo").hidden = true;
-    $("welcome").hidden = $("home").hidden = false;
     $("welcome").inert = false;
-    auth("login");
+    showLogin();
     $("accessError").textContent = note;
     window.scrollTo(0,0);
   }
@@ -115,7 +145,7 @@
   function enter(data,name,vault) {
     session = {data,name,vault};
     $("access").reset();
-    $("welcome").hidden = $("home").hidden = true;
+    $("welcome").hidden = $("home").hidden = switcher.hidden = true;
     $("dashboard").hidden = $("signOut").hidden = $("lockInfo").hidden = false;
     $("receive").hidden = $("manage").hidden = !vault;
     $("newTest").innerHTML = vault ? icon("plus")+"Thêm phiếu" : "Tạo tài khoản";
@@ -128,7 +158,7 @@
   }
   $("access").onsubmit = async e => {
     e.preventDefault();
-    if (session || $("welcome").inert || document.hidden) return;
+    if (session || $("welcome").hidden || $("welcome").inert || document.hidden) return;
     const turn = ++epoch;
     const valid = () => turn === epoch && !document.hidden;
     $("welcome").inert = true;
@@ -454,5 +484,5 @@
     if (b) { months = +b.dataset.months; chart(); }
   };
   if (window.ResizeObserver) new ResizeObserver(chart).observe($("plot"));
-  auth("login");
+  showLogin();
 })();

@@ -94,3 +94,28 @@ footer{text-align:center;margin:28px 0}
  #account{font-size:12px}
 }
 @media print{body>*{display:none!important}body::after{content:"HealthInfo Mini · Chức năng in đã tắt."}}
+.account-switch{display:inline-flex;align-items:stretch;gap:4px;padding:4px;background:var(--soft,#f5f7fb);border:1px solid var(--line);border-radius:13px}
+.account-switch a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);padding:8px 20px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.account-switch a[aria-current]{background:var(--paper,#fff);color:var(--deep,#2447b7);box-shadow:0 1px 5px #2031501c}
+.account-switch a:hover{color:var(--blue)}
+.account-switch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:800px){
+ .account-switch{order:3;width:100%;margin-top:4px}
+ .account-switch a{padding:8px 5px;font-size:13px}
+}
+.role-key{display:grid;grid-template-columns:max-content 1fr;gap:9px 12px;align-items:center;font-size:14px}
+.role-key b{display:block;color:#fff;background:#ffffff20;border-radius:7px;padding:3px 10px;text-align:center}
+#destination{color:#224ba0;line-height:1.5}
+#destination:empty{display:none}
+.login .intro svg{width:104px;height:94px}
+@media(max-width:740px){
+ .login .role-key,.login .intro p,.login .intro small:last-child{display:none}
+ header>.wrap{padding-block:10px}
+ .login .intro{padding-block:18px}
+ #warning{margin:12px 0}
+}
+@media(max-width:490px){
+ .brand{font-size:18px}
+ header .brand svg{width:23px}
+ #account{font-size:11px}
+}

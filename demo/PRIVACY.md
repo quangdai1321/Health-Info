@@ -1,8 +1,10 @@
-# Quyền riêng tư của HealthInfo V4.4
+# Quyền riêng tư của HealthInfo V4.5
 
 Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
 
 ## Chọn đúng chế độ
+
+**Đăng nhập** có hai lối vào. Chọn **Cá nhân** để mở lịch sử trên trình duyệt. Chọn **Phòng khám** để xem hướng dẫn rồi mở trạm tại `http://127.0.0.1:8174/`. Trang web không kiểm tra tự động xem trạm có chạy hay không. Liên kết mở trạm không chứa dữ liệu và không gửi mật khẩu từ biểu mẫu này sang biểu mẫu khác. Từ Mini, chọn **Cá nhân** và xác nhận sẽ mở website trên Vercel. Máy chủ web có thể nhận IP và thông tin trình duyệt như khi truy cập trực tiếp.
 
 - Trên trang web, **Kho trên máy** vẫn dùng chung một mật khẩu. Mã người duyệt chỉ là thông tin mô phỏng.
 - **Phòng khám mini** là một gói tùy chọn, chạy bằng Node.js trên máy riêng. Trang web chỉ cung cấp tệp ZIP. Không đồng bộ tài khoản hoặc chuyển hồ sơ giữa hai chế độ.

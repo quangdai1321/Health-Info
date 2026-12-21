@@ -21,6 +21,7 @@
     `<button type="button" data-op="${op}" data-ref="${esc(ref)}" class="${style}">${name}</button>`;
   const sample = "GLU 5,2 mmol/L [4–6]\nAST 36 U/L [<40]\nHbA1c 5.6 %\nU-NIT Âm tính";
   const modal = $("modal");
+  const switcher = document.querySelector(".account-switch");
   let me, list, visit, timer, epoch = 0, busy = false;
 
   function notice(text="",error=false) {
@@ -56,7 +57,8 @@
     me = list = null;
     $("screen").replaceChildren();
     $("logout").hidden = true;
-    $("account").textContent = "Trạm nội bộ · V4.2.1";
+    switcher.hidden = false;
+    $("account").textContent = "Trạm nội bộ · V4.5";
     notice();
   }
   function leave() {
@@ -116,8 +118,9 @@
           <path d="m104 100 7 7 13-15" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <small class="eyebrow">PHÒNG KHÁM MINI</small>
-        <h1>Trạm xét nghiệm</h1>
-        <p>Mỗi người dùng một tài khoản. Chỉ mở những phiếu được giao và theo dõi từng lần truy cập trên máy này.</p>
+        <h1>Đăng nhập phòng khám</h1>
+        <p>Trạm tự mở màn hình theo quyền đã cấp cho tài khoản.</p>
+        <div class="role-key"><b>QTV</b> Quản trị viên<b>NV</b> Nhập liệu<b>BS</b> Duyệt phiếu</div>
         <small>200 chỉ số · 18 nhóm · Kho mã hóa tại máy</small>
       </div>
       <form id="login" autocomplete="off">
@@ -129,9 +132,17 @@
         ${setup || join ? '<label>Mã một lần<input id="invite" type="password" required autocomplete="off"></label>' : ""}
         <label>${setup || join ? "Đặt mật khẩu riêng" : "Mật khẩu"}<input id="password" type="password" required maxlength="128" minlength="15" placeholder="Tối thiểu 15 ký tự" autocomplete="off"></label>
         ${setup || join ? '<label>Nhập lại mật khẩu<input id="repeat" type="password" required autocomplete="off"></label>' : ""}
+        <small id="destination" role="status">${admin ? "Quản trị viên · Quản lý truy cập" : ""}</small>
         <button class="primary">${title}</button>
         ${admin ? "" : btn(join ? "back" : "join",join ? "Đã có tài khoản" : "Tôi có mã kích hoạt")}
       </form></div>`;
+    if (!admin) $("user").oninput = () => {
+      const id = $("user").value.trim().toUpperCase();
+      $("destination").textContent = id === "QTV" ? "Quản trị viên · Quản lý truy cập" :
+        /^NV-\d+$/.test(id) ? "Nhập liệu · Nhập phiếu xét nghiệm" :
+        /^BS-\d+$/.test(id) ? "Người duyệt · Duyệt phiếu xét nghiệm" :
+        id ? "Nếu dùng tài khoản cá nhân, hãy chọn Cá nhân ở đầu trang." : "";
+    };
   }
 
   function adminIdentity() {
@@ -243,6 +254,7 @@
     notice(message);
     $("account").textContent = me.id+" · "+roles[me.role];
     $("logout").hidden = false;
+    switcher.hidden = true;
     const isAdmin = me.role === "admin";
     $("screen").innerHTML = `<div class="row panel"><div><div class="eyebrow">PHÒNG KHÁM MINI</div>
       <h1>${isAdmin ? "Quản lý truy cập" : me.role === "intake" ? "Nhập phiếu xét nghiệm" : "Duyệt phiếu xét nghiệm"}</h1></div>
@@ -354,6 +366,11 @@
     const button = event.target.closest("[data-op]");
     if (button) task(() => operate(button.dataset.op,button.dataset.ref));
   });
+  $("personalTab").onclick = e => {
+    if (me || busy) return e.preventDefault();
+    if (!confirm("Chuyển sang Sức khỏe của tôi trên health-info-demo.vercel.app? Tài khoản và mật khẩu trạm sẽ không được chuyển theo.")) return e.preventDefault();
+    $("login")?.reset();
+  };
   $("logout").onclick = leave;
   $("close").onclick = () => { if (!busy) close(); };
   modal.oncancel = e => { e.preventDefault(); if (!busy) close(); };

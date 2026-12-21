@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="../me/manifest.webmanifest">
   <link rel="apple-touch-icon" href="../icon-192.png">
-  <title>Sức khỏe của tôi · HealthInfo V4.4</title>
+  <title>Sức khỏe của tôi · HealthInfo V4.5</title>
   <meta name="description" content="Đăng nhập trên thiết bị để theo dõi lịch sử xét nghiệm của bạn. Chỉ dùng dữ liệu giả lập.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../demo.css">
@@ -19,6 +19,10 @@
   <div class="wrap row">
     <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
 
+    <div class="account-switch" role="group" aria-label="Chọn loại tài khoản">
+      <a id="personalTab" href="#personalLogin" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 5 0 0 1 16 0v2"/></svg>Cá nhân</a>
+      <a id="clinicTab" href="#clinic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20M9 21v-6h6v6M9 9h6m-3-3v6"/></svg>Phòng khám</a>
+    </div>
     <div class="inline tools">
       <button id="appState" aria-label="Cài ứng dụng và kiểm tra ngoại tuyến" aria-haspopup="dialog" title="Cài ứng dụng và kiểm tra ngoại tuyến"><i data-icon="download"></i><span id="appLabel">Cài ứng dụng</span></button>
       <button id="theme" class="icon" aria-label="Đổi giao diện"></button>
@@ -58,11 +62,37 @@
         <label>Mã cá nhân<input id="userId" placeholder="Ví dụ HA-2026" maxlength="24" required autocomplete="off" autocapitalize="characters"></label>
         <label>Mật khẩu<input type="password" id="userPass" maxlength="128" required autocomplete="off"></label>
         <label id="repeatBox" hidden>Nhập lại mật khẩu<input type="password" id="repeat" maxlength="128" autocomplete="new-password"></label>
+        <p id="staffHint" hidden>Đây có thể là mã của trạm Mini. <a href="#clinic">Đăng nhập phòng khám</a></p>
         <p role="alert" id="accessError"></p>
         <button class="primary" id="enter"><i data-icon="lock"></i>Đăng nhập</button>
       </form>
       <button class="quiet" id="restore">Khôi phục từ tệp sao lưu</button>
       <div class="safety"><i data-icon="shield"></i><small>Lịch sử được mã hóa trên máy. Đổi thiết bị cần tệp sao lưu. Không có đồng bộ tự động hay đặt lại mật khẩu.</small></div>
+    </div>
+  </section>
+  <section id="clinicAccess" hidden>
+    <div class="intro">
+      <div class="eyebrow">HEALTHINFO · PHÒNG KHÁM MINI</div>
+      <h1>Đăng nhập phòng khám</h1>
+      <p>Dùng tài khoản được cấp tại trạm. Sau khi đăng nhập, trạm mở đúng màn hình theo quyền của bạn.</p>
+      <div class="role-list">
+        <div><b>QTV</b><span><strong>Quản trị viên</strong>Mở kho, cấp quyền và xem nhật ký.</span></div>
+        <div><b>NV</b><span><strong>Nhân viên nhập liệu</strong>Tạo phiếu và chuyển duyệt.</span></div>
+        <div><b>BS</b><span><strong>Người duyệt</strong>Đối chiếu và duyệt phiếu được giao.</span></div>
+      </div>
+    </div>
+    <div class="card auth station">
+      <h2><i data-icon="shield"></i>Trạm trên máy này</h2>
+      <p>Chỉ mở trên máy đang chạy HealthInfo Mini. Nếu kho đã khóa, QTV cần mở kho rồi đăng xuất để nhân viên vào.</p>
+      <a id="stationLogin" class="station-entry" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:8174/">Đăng nhập tại trạm <i data-icon="external"></i></a>
+      <small class="address">http://127.0.0.1:8174/</small>
+      <p><b>Lần đầu dùng mã kích hoạt?</b> Mở trạm, chọn <b>Tôi có mã kích hoạt</b> và đặt mật khẩu riêng.</p>
+      <details id="stationHelp"><summary>Chưa mở được trạm?</summary>
+        <p>Trên máy tính của phòng khám, giải nén gói Mini, mở thư mục vừa giải nén và chạy <code>node start.mjs</code> bằng Node.js 24. Giữ cửa sổ lệnh mở rồi bấm lại nút đăng nhập.</p>
+        <p>Lần đầu tạo kho, QTV dùng mã trong cửa sổ lệnh. Nếu đang dùng trạm cũ, lưu công việc trước khi khởi động lại.</p>
+        <a download href="../HealthInfo-Mini.zip" id="downloadMini"><i data-icon="download"></i>Tải HealthInfo Mini</a>
+      </details>
+      <div class="safety"><i data-icon="lock"></i><small>Tài khoản trạm tách riêng với tài khoản cá nhân. Chỉ nhập mật khẩu trạm ở địa chỉ trên.</small></div>
     </div>
   </section>
   <section id="dashboard" hidden>
@@ -112,8 +142,8 @@
     </div>
   </section>
   <footer>
-    <span>HealthInfo V4.4 · Chỉ dùng dữ liệu giả lập. Không dùng để chẩn đoán.</span>
-    <a href="../" id="home">Về HealthInfo</a>
+    <span>HealthInfo V4.5 · Chỉ dùng dữ liệu giả lập. Không dùng để chẩn đoán.</span>
+    <div id="home" class="inline"><a id="browserVault" href="../#vault">Kho hồ sơ trên trình duyệt</a><a href="../">Về HealthInfo</a></div>
     <span id="lockInfo" hidden>Ẩn thẻ hoặc ngừng thao tác 5 phút sẽ đăng xuất.</span>
   </footer>
 </main>

@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo V4.4 · Phiếu xét nghiệm</title>
+  <title>HealthInfo V4.5 · Phiếu xét nghiệm</title>
   <meta name="description" content="Tra cứu 200 chỉ số, đối chiếu phiếu theo nhóm và xem lịch sử xét nghiệm tại máy.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
@@ -42,7 +42,8 @@
   <div class="row">
     <button id="privacyButton" class="quiet" aria-haspopup="dialog"><i data-icon="shield"></i>Quyền riêng tư</button>
     <small id="privateState">Xử lý tại máy · Chỉ dùng dữ liệu giả lập</small>
-    <button id="miniOpen" aria-haspopup="dialog"><i data-icon="people"></i>Phòng khám mini</button>
+    <a id="miniOpen" href="me/#clinic"><i data-icon="people"></i>Phòng khám Mini</a>
+    <a id="loginLink" href="me/"><i data-icon="lock"></i>Đăng nhập</a>
     <button id="quickExit"><i data-icon="lock"></i>Kết thúc phiên</button>
   </div>
 </div>
@@ -59,25 +60,6 @@
   <div class="row"><button id="endSession" class="danger"><i data-icon="trash"></i>Kết thúc phiên</button>
     <button class="primary" data-close="privacyInfo">Đã hiểu</button></div>
 </dialog>
-<dialog id="miniInfo" aria-labelledby="miniTitle">
-  <div class="row heading"><h2 id="miniTitle"><i data-icon="people"></i>Phòng khám mini</h2>
-    <button class="icon" data-close="miniInfo" aria-label="Đóng"><i data-icon="close"></i></button></div>
-  <p class="rec-tip">Gói thử nghiệm riêng trên một máy. Chỉ dùng phiếu giả lập. Kho và tài khoản tách biệt với trang này.</p>
-  <div class="mini-roles">
-    <div><b>Quản trị</b><span>Cài đặt hồ sơ QTV, cấp tài khoản và xem nhật ký.</span></div>
-    <div><b>Nhập liệu</b><span>Ghi nhận đồng ý mô phỏng, tạo và gửi phiếu.</span></div>
-    <div><b>Duyệt phiếu</b><span>Đối chiếu và duyệt các phiếu được giao.</span></div>
-  </div>
-  <h3>Chạy tại máy với Node.js 24</h3>
-  <ol>
-    <li>Tải gói, giải nén và đọc <code>README.md</code>.</li>
-    <li>Mở cửa sổ lệnh tại thư mục đó, chạy <code>node start.mjs</code>.</li>
-    <li>Mở <code>http://127.0.0.1:8174/</code> rồi nhập mã tạo kho hiện trong cửa sổ lệnh.</li>
-  </ol>
-  <p>Gói không chứa hồ sơ trên trang này. Cần có mạng khi tải lần đầu từ bản web.</p>
-  <div class="row"><button data-close="miniInfo">Đóng</button>
-    <a download href="HealthInfo-Mini.zip" id="downloadMini" class="primary"><i data-icon="download"></i>Tải HealthInfo Mini</a></div>
-</dialog>
 <dialog id="aiConsent" aria-labelledby="aiTitle">
   <h2 id="aiTitle"><i data-icon="cpu"></i>Thử AI với phiếu mẫu</h2>
   <p>Chỉ các ví dụ có sẵn và câu hỏi mẫu được gửi tới Ollama trên máy này. Máy chủ mô hình có thể lưu nhật ký. Hãy tắt tính năng đám mây của Ollama trước khi thử.</p>
@@ -88,7 +70,7 @@
 <main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.4</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.5</div>
     <h1>Đọc phiếu xét&nbsp;nghiệm</h1>
     <p>200 chỉ số · 18 nhóm xét nghiệm · Đọc tóm tắt bằng tiếng Việt</p>
   </section>
@@ -267,7 +249,7 @@
 <main id="records" class="wrap" hidden>
   <div class="row rec-title">
     <div>
-      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.4</div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.5</div>
       <h1>Hồ sơ xét nghiệm</h1>
       <p id="storageLabel"></p>
     </div>

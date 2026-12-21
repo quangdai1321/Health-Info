@@ -1,6 +1,12 @@
-# HealthInfo Mini 4.2.1 · Trạm xét nghiệm thử nghiệm
+# HealthInfo Mini 4.5 · Trạm xét nghiệm thử nghiệm
 
 **Chỉ dùng dữ liệu giả lập.** Mỗi phiếu là một lượt thử riêng. Không dùng cho người bệnh, chẩn đoán, lưu bệnh án hay ký duyệt thật. Đọc QUYEN-RIENG-TU.md trong gói phát hành.
+
+## Chọn đúng tài khoản
+
+Trên trang web, chọn **Đăng nhập → Phòng khám → Đăng nhập tại trạm** trên máy đang chạy Mini. Cũng có thể mở trực tiếp `http://127.0.0.1:8174/`. Màn hình sẽ hướng dẫn mở kho nếu cần. Đăng nhập bằng mã QTV, NV hoặc BS để vào màn hình tương ứng. Mỗi tài khoản chỉ có quyền do trạm cấp.
+
+Tại màn hình đăng nhập, chọn **Cá nhân** và xác nhận để mở trang web công khai `https://health-info-demo.vercel.app/me/`. Nếu chỉ dùng nội bộ hoặc không có mạng, hãy ở lại trạm. Trạm không tự kết nối trang web, không chuyển mật khẩu hay đăng nhập thay người dùng. Tài khoản cá nhân và kho hồ sơ trên trình duyệt độc lập với trạm.
 
 ## Chạy trên một máy
 
@@ -19,7 +25,7 @@
 
 Để đổi mật khẩu, chọn **Hồ sơ quản trị** → **Đổi mật khẩu**. Nhập mật khẩu hiện tại, nhập hai lần mật khẩu mới từ 15 đến 128 ký tự và chọn **Đổi mật khẩu và khóa kho**. Ghi nhớ mật khẩu mới trước khi xác nhận. Kho sẽ được mã hóa lại và phiên đang dùng kết thúc. Mở lại bằng QTV và mật khẩu mới. Các tài khoản nhân viên giữ mật khẩu riêng của họ.
 
-Khi nâng cấp từ 4.2, lưu xong công việc, dừng máy chủ cũ bằng Ctrl+C và khởi động 4.2.1 với cùng tài khoản hệ điều hành. Tải lại trang. Kho cũ sử dụng được ngay, không cần tạo lại tài khoản.
+Khi nâng cấp từ 4.2 hoặc 4.2.1, lưu xong công việc, dừng máy chủ cũ bằng Ctrl+C và khởi động 4.5 với cùng tài khoản hệ điều hành. Tải lại trang. Kho cũ sử dụng được ngay, không cần tạo lại tài khoản.
 
 ## Giới hạn bảo vệ
 
