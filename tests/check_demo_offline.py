@@ -39,6 +39,42 @@ def print_preview(page, button):
     return page.evaluate("window.printed")
 
 
+def check_explanations(page):
+    page.click("#btLocal")
+    cards = page.locator("#he .result-item:visible")
+    assert cards.count() == 8
+    assert cards.first.locator("h3 strong").inner_text() == "RDW"
+    assert cards.first.locator(".result-direction").inner_text() == "Cao"
+    assert page.locator("#resultFilter span").all_inner_texts() == ["8", "5", "3"]
+    assert "3 chỉ số cao hơn" in page.inner_text("#resultSummary")
+    assert "2 thấp hơn" in page.inner_text("#resultSummary")
+    wbc = cards.filter(has_text="WBC")
+    assert "11.8" in wbc.inner_text() and "3.4–9.4 G/L" in wbc.inner_text()
+    assert "vi khuẩn" in wbc.locator("p").inner_text()
+    spoken = page.evaluate("ketQuaCuoi.out.items.map(item => item.explanation)")
+    page.click('[data-result="outside"] span')
+    assert cards.count() == 5 and cards.locator(".result-direction").count() == 5
+    assert cards.filter(has_text="PLT").locator(".result-direction").inner_text() == "Thấp"
+    page.locator('[data-result="within"]').press("Enter")
+    assert cards.count() == 3 and cards.locator(".result-direction").count() == 0
+    assert page.locator('[data-result="within"]').get_attribute("aria-pressed") == "true"
+    assert page.evaluate("ketQuaCuoi.out.items.map(item => item.explanation)") == spoken
+    page.click('[data-result="all"]')
+    assert cards.count() == 8
+    page.fill("#phieu", "HGB 14.6 g/dL\nTEST_INPUT")
+    assert page.is_hidden("#systemPanel") and not page.text_content("#he")
+    page.click("#btLocal")
+    assert page.is_hidden("#resultFilter") and cards.count() == 1
+    assert cards.locator(".result-value").text_content().strip() == "146 g/L"
+    assert "Đã nhập 14.6 g/dL" in cards.inner_text()
+    assert "bỏ qua 1 dòng" in page.inner_text("#he .canh")
+    assert "TEST_INPUT" not in page.inner_text("#systemPanel")
+    for width in [320, 390, 900, 1280]:
+        page.set_viewport_size({"width": width, "height": 820})
+        assert page.evaluate("""[...document.querySelectorAll('#systemPanel, .result-item, .result-reading')]
+            .every(el => el.scrollWidth <= el.clientWidth + 1)""")
+
+
 def check():
     assert (PUBLIC / "sw.js").is_file(), "Run node demo/build.mjs first"
     with TemporaryDirectory() as profile, sync_playwright() as runner:
@@ -79,8 +115,7 @@ def check():
             page.click("#listen")
             wait_js(page, "dangDoc && dangDoc.currentTime > 0.05")
             page.click("#halt")
-            page.click("#btLocal")
-            assert "WBC" in page.inner_text("#he")
+            check_explanations(page)
             page.fill("#phieu", "TEST_INPUT\nHGB 145.6 g/L")
             page.click("#compare")
             page.fill("#previous", "HGB 14.6 g/dL")
@@ -96,7 +131,7 @@ def check():
                 page.click("nav a[target]")
             report.value.wait_for_selector("#download:enabled")
             assert not errors, errors
-    print("OK: offline cold start, Piper, local mode, comparison, print, report")
+    print("OK: offline cold start, Piper, explanations and filters, comparison, print, report")
 
 
 if __name__ == "__main__":

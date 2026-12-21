@@ -205,11 +205,21 @@
       <p>Phản hồi gốc từ <b id="rawModel"></b>, chưa qua kiểm tra. Chỉ dùng để so sánh.</p>
       <div class="kq" id="raw" role="status"></div>
     </section>
-    <section class="card result" id="systemPanel" hidden>
-      <h2><i data-icon="layers"></i><span id="resultTitle">Hệ thống 4 tầng</span></h2>
-      <p id="localResultNote" hidden>Bản mẫu từ các chỉ số đã nhận diện. Không gọi mô hình AI.</p>
+    <section class="card result" id="systemPanel" aria-labelledby="resultTitle" hidden>
+      <div class="row result-head">
+        <div>
+          <h2><i data-icon="layers"></i><span id="resultTitle">Hệ thống 4 tầng</span></h2>
+          <p id="resultSummary" role="status"></p>
+        </div>
+        <div id="resultFilter" class="segmented" role="group" aria-label="Lọc lời giải thích" hidden>
+          <button data-result="all" aria-pressed="true">Tất cả <span></span></button>
+          <button data-result="outside" aria-pressed="false">Ngoài khoảng <span></span></button>
+          <button data-result="within" aria-pressed="false">Trong khoảng <span></span></button>
+        </div>
+      </div>
       <p id="aiResultNote">Đọc phiếu, xếp mức theo luật, gọi <b id="systemModel"></b> và kiểm tra nội dung.</p>
-      <div class="kq" id="he" role="status"></div>
+      <div class="kq" id="he"></div>
+      <p id="localResultNote" hidden><i data-icon="shield"></i>Giải thích tại máy, không dùng AI. Chỉ dùng để nghiên cứu.</p>
       <div id="baocao"></div>
       <div class="hangnut" id="hangDoc" hidden>
         <button class="primary" id="btDoc"><i data-icon="sound"></i>Đọc lời giải thích</button>

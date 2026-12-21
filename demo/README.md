@@ -7,6 +7,9 @@ Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ 
 
 Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
+Bấm **Giải thích theo luật** để xem thẻ từng chỉ số công thức máu, ưu tiên nhóm Khám sớm rồi đến Theo dõi.
+Mỗi thẻ có ý nghĩa, kết quả và khoảng tham chiếu cùng đơn vị. Khi quy đổi, dòng **Đã nhập** giữ số đo ban đầu.
+Bộ lọc ở phần giải thích chỉ thay đổi các thẻ đang xem. Giọng đọc và hồ sơ vẫn dùng đầy đủ các chỉ số đã nhận diện.
 Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
 
 ## Phòng khám mini trên một máy
