@@ -1,4 +1,4 @@
-# HealthInfo Demo V4.1 — Phiếu xét nghiệm đa nhóm
+# HealthInfo Demo V4.2 — Phiếu xét nghiệm đa nhóm
 
 Chỉ dùng dữ liệu giả lập. Đọc [phạm vi bảo vệ dữ liệu và lưu ý khi triển khai](PRIVACY.md).
 Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ hết phiên sau 5 phút không hoạt động.
@@ -8,6 +8,13 @@ Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ 
 Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi sửa phiếu hoặc bấm **Đổi mẫu**.
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
 Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+## Phòng khám mini trên một máy
+
+Chọn **Phòng khám mini** trên thanh quyền riêng tư của bản phát hành rồi tải [gói ZIP](https://health-info-demo.vercel.app/HealthInfo-Mini.zip).
+Giải nén, chạy `node start.mjs` với Node.js 24, mở `http://127.0.0.1:8174/`.
+Xem [hướng dẫn khởi tạo, phân công và thu hồi quyền](mini/README.md). Trạm tách biệt với kho của bản web.
+Nếu chạy từ mã nguồn, dựng bản phát hành trước để tạo `demo/mini/engine.cjs`, sau đó chạy `node demo/mini/start.mjs`.
 
 ## Nhập phiếu đa nhóm
 
@@ -255,6 +262,8 @@ có Playwright và Chrome. Chạy thêm `python tests/check_records.py` để th
 in, nghe, khởi động lại ngoại tuyến, xung đột giữa các thẻ và xóa hồ sơ.
 Chạy `python tests/check_labs.py` để thử danh mục, khoảng tham chiếu, phát giọng theo nhóm và xuất tệp FHIR khi ngoại tuyến.
 Chạy `python tests/check_privacy.py` để thử giới hạn AI, chặn in, kết thúc phiên và OCR cùng nguồn.
+Sau khi dựng, chạy `node --test tests/mini.test.mjs` để thử quyền truy cập và các giới hạn phiên.
+Chạy `python tests/check_mini.py` để kiểm tra gói ZIP bằng trình duyệt.
 Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả lập.
 
 ## File

@@ -1,0 +1,286 @@
+// This module is only loaded by the loopback service. Nothing in it runs on Vercel.
+import {DatabaseSync} from "node:sqlite";
+import {randomBytes, scryptSync, createCipheriv, createDecipheriv, timingSafeEqual,
+  createHash} from "node:crypto";
+
+const rand = n => randomBytes(n).toString("base64url");
+const digest = text => createHash("sha256").update(text).digest();
+const derive = (password, salt) => scryptSync(password, salt, 32,
+  {N:131072, r:8, p:1, maxmem:192 * 1024 * 1024});
+const context = Buffer.from("HealthInfo:mini:1");
+export class Failure extends Error {
+  constructor(status, text) { super(text); this.status = status; }
+}
+function check(ok, text = "Dữ liệu chưa hợp lệ.", status = 400) {
+  if (!ok) throw new Failure(status,text);
+}
+function permit(ok) {
+  check(ok, "Tài khoản chưa được cấp quyền thực hiện thao tác này.", 403);
+}
+
+function encrypt(key, state) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(context);
+  const bytes = Buffer.concat([cipher.update(JSON.stringify(state),"utf8"),cipher.final()]);
+  return Buffer.concat([iv,cipher.getAuthTag(),bytes]);
+}
+function decrypt(key, payload) {
+  const decipher = createDecipheriv("aes-256-gcm",key,payload.subarray(0,12));
+  decipher.setAAD(context);
+  decipher.setAuthTag(payload.subarray(12,28));
+  return JSON.parse(Buffer.concat([decipher.update(payload.subarray(28)),decipher.final()]).toString());
+}
+
+// One small, authenticated document. Check the on-disk revision on every write,
+// including audited reads. A second server must never overwrite a newer copy.
+export function clinic(file, {Lab, Clinic}, clock = Date.now) {
+  const db = new DatabaseSync(file);
+  db.exec("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS vault(id INTEGER PRIMARY KEY CHECK(id=1), salt BLOB NOT NULL, rev INTEGER NOT NULL, data BLOB NOT NULL)");
+  const load = () => db.prepare("SELECT * FROM vault WHERE id=1").get();
+  const meta = db.prepare("SELECT rev, salt FROM vault WHERE id=1").get();
+  let revision = meta?.rev ?? 0, salt = meta?.salt ?? randomBytes(16);
+  let bootstrap = revision ? "" : rand(18);
+  let key, data, session, lastActive = 0;
+  let failures = [];
+  const now = () => new Date(clock()).toISOString();
+  const stage = () => !revision ? "setup" : key ? "ready" : "locked";
+  function seal() {
+    key?.fill(0);
+    key = data = session = undefined;
+  }
+  function save(next) {
+    try {
+      const payload = encrypt(key,next);
+      const result = revision
+        ? db.prepare("UPDATE vault SET data=?,rev=rev+1 WHERE id=1 AND rev=?").run(payload,revision)
+        : db.prepare("INSERT OR IGNORE INTO vault VALUES(1,?,1,?)").run(salt,payload);
+      check(result.changes === 1,"Kho đã thay đổi. Dừng và mở lại dịch vụ.",409);
+      revision++;
+      data = next;
+    } catch (e) {
+      seal();
+      throw e;
+    }
+  }
+  // Deliberately closed event vocabulary. No request bodies, measurements,
+  // reasons, credentials, submitted account strings or user-supplied labels.
+  function audit(state, actor, event, ref = "") {
+    state.events.push({at:now(),actor,event,ref});
+  }
+  function tick() {
+    if (session && clock() - session.active >= 300000) {
+      const actor = session.id;
+      session = undefined;
+      audit(data,actor,"timeout");
+      save(data);
+    }
+    if (key && clock() - lastActive >= 1800000) seal();
+  }
+  function login(body) {
+    failures = failures.filter(at => clock()-at < 60000);
+    check(failures.length < 5,"Tạm dừng đăng nhập. Thử lại sau một phút.",429);
+    const {id,password,code} = body;
+    check(typeof id === "string" && id.length <= 20 && typeof password === "string" && password.length <= 128);
+    const fail = () => {
+      failures.push(clock());
+      if (key) { audit(data,"—","failed"); save(data); }
+      throw new Failure(401,"Kiểm tra mã, mật khẩu hoặc trạng thái tài khoản.");
+    };
+    function newPassword() {
+      check(password.trim().length >= 15,"Chọn mật khẩu riêng từ 15 đến 128 ký tự.");
+    }
+    let event = "login";
+    if (!revision) {
+      if (id !== "QTV" || code !== bootstrap) fail();
+      newPassword();
+      key = derive(password,salt);
+      data = {users:[{id,role:"admin",enabled:true}],cases:[],events:[]};
+      event = "setup";
+    } else if (id === "QTV") {
+      const candidate = derive(password,salt);
+      if (key) {
+        const matches = timingSafeEqual(candidate,key);
+        candidate.fill(0);
+        if (!matches) fail();
+      } else {
+        const record = load();
+        check(record?.rev === revision,"Kho đã thay đổi. Dừng và mở lại dịch vụ.",409);
+        try { data = decrypt(candidate,record.data); }
+        catch { candidate.fill(0); fail(); }
+        key = candidate;
+      }
+    } else {
+      if (!key) fail();
+      const user = data.users.find(u => u.id === id && u.enabled);
+      if (code) {
+        if (!user?.invite || user.until <= clock() || typeof code !== "string" ||
+            !timingSafeEqual(digest(code),Buffer.from(user.invite,"hex"))) fail();
+        newPassword();
+        user.salt = rand(16);
+        user.hash = derive(password,user.salt).toString("hex");
+        delete user.invite;
+        delete user.until;
+        event = "activate";
+      } else {
+        const candidate = derive(password,user?.salt ?? salt);
+        const matches = user?.hash && timingSafeEqual(candidate,Buffer.from(user.hash,"hex"));
+        candidate.fill(0);
+        if (!matches) fail();
+      }
+    }
+    if (session) audit(data,session.id,"replaced");
+    audit(data,id,event);
+    save(data);
+    bootstrap = "";
+    lastActive = clock();
+    session = {id,token:rand(32),active:lastActive};
+    return {id,role:data.users.find(u => u.id === id).role,token:session.token};
+  }
+  const summary = ({id,owner,reviewer,at,status,version}) => ({id,owner,reviewer,at,status,version});
+  function rows(body) {
+    check(body.confirmed === true,"Hãy đối chiếu từng dòng với phiếu giả lập.");
+    const {text} = body;
+    check(typeof text === "string" && text.length <= 16000 &&
+      text.split("\n").every(line => line.length <= 180 && !Clinic.hasIdentifier(line)),
+      "Chỉ nhập số đo giả lập. Loại bỏ dòng định danh hoặc quá dài.");
+    const parsed = Lab.parse(text,{confirmed:true});
+    check(!parsed.errors.length,parsed.errors[0]);
+    check(parsed.items.length > 0 && parsed.items.length <= 200,"Nhập từ 1 đến 200 chỉ số.");
+    // Store only parsed values, never the original clipboard or free text.
+    return parsed.items.map(({code,ten,goc,ref,chieu}) =>
+      ({code,name:ten,value:goc,range:ref?.text || "",result:Lab.status[chieu]}));
+  }
+  function command(next,user,body) {
+    const {id,role} = user;
+    const {action,ref} = body;
+    const admin = role === "admin", intake = role === "intake";
+    const log = (event,target) => audit(next,id,event,target);
+    if (action === "logout" || action === "seal") {
+      if (action === "seal") permit(admin);
+      log(action);
+      return {};
+    }
+    if (action === "home") {
+      log("home");
+      if (admin) return {
+        users:next.users.slice(1).map(u => ({id:u.id,role:u.role,enabled:u.enabled,
+          active:!!u.hash,expired:u.until <= clock()})),
+        events:next.events.slice(-100).reverse()
+      };
+      const cases = next.cases.filter(c => c.status !== "withdrawn" &&
+        (intake ? c.owner === id : c.reviewer === id)).map(summary);
+      const reviewers = intake ? next.users.filter(u => u.role === "review" && u.enabled && u.hash).map(u => u.id) : [];
+      return {cases,reviewers};
+    }
+    if (action === "invite" || action === "renew" || action === "toggle") {
+      permit(admin);
+      let staff;
+      if (action === "invite") {
+        check(["intake","review"].includes(body.role));
+        const prefix = body.role === "review" ? "BS" : "NV";
+        staff = {id:prefix+"-"+String(next.users.length).padStart(3,"0"),role:body.role,enabled:true};
+        next.users.push(staff);
+      } else {
+        staff = next.users.find(u => u.id === ref && u.role !== "admin");
+        permit(staff);
+      }
+      if (action === "toggle") {
+        check(typeof body.enabled === "boolean" && staff.enabled !== body.enabled);
+        staff.enabled = body.enabled;
+        delete staff.invite;
+        delete staff.until;
+        log(staff.enabled ? "enable" : "disable",staff.id);
+        return {};
+      }
+      permit(staff.enabled && !staff.hash);
+      const code = rand(18);
+      staff.invite = digest(code).toString("hex");
+      staff.until = clock() + 600000;
+      log(action,staff.id);
+      return {code,id:staff.id};
+    }
+    permit(intake || role === "review");
+    if (action === "create") {
+      permit(intake);
+      check(body.consent === true,"Cần ghi nhận sự đồng ý mô phỏng trước khi lưu.");
+      check(next.users.some(u => u.role === "review" && u.enabled && u.hash && u.id === body.reviewer),
+        "Chọn tài khoản duyệt đã kích hoạt.");
+      const c = {id:"XN-"+randomBytes(8).toString("hex").toUpperCase(),owner:id,
+        reviewer:body.reviewer,at:now(),status:"pending",version:1,items:rows(body),
+        consent:{by:id,at:now(),purpose:"review-v1"}};
+      next.cases.unshift(c);
+      log("consent",c.id);
+      log("create",c.id);
+      return summary(c);
+    }
+    const c = next.cases.find(c => c.id === ref);
+    permit(c && c.status !== "withdrawn" && (intake ? c.owner === id : c.reviewer === id));
+    if (action === "view") {
+      log("view",c.id);
+      return {...summary(c),items:c.items,consent:c.consent,reason:c.reason,decision:c.decision};
+    }
+    check(c.version === body.version,"Phiếu đã thay đổi. Tải lại trước khi tiếp tục.",409);
+    switch (action) {
+      case "withdraw":
+        permit(intake);
+        check(body.confirmed === true,"Cần xác nhận rút lại sự đồng ý mô phỏng.");
+        c.status = "withdrawn";
+        c.consent.withdrawnAt = now();
+        // Synthetic workflow only. Discard the measurement payload on withdrawal.
+        delete c.items;
+        delete c.decision;
+        delete c.reason;
+        break;
+      case "resubmit":
+        permit(intake && c.status === "returned");
+        c.items = rows(body);
+        c.status = "pending";
+        delete c.reason;
+        delete c.decision;
+        break;
+      case "approve":
+      case "return":
+        permit(!intake && c.status === "pending");
+        if (action === "approve") {
+          check(body.confirmed === true,"Hãy xác nhận đối chiếu phiếu.");
+          c.status = "approved";
+        } else {
+          check(["value","unit","range"].includes(body.reason),"Chọn mục cần kiểm tra lại.");
+          c.reason = body.reason;
+          c.status = "returned";
+        }
+        c.decision = {by:id,at:now()};
+        break;
+      default: throw new Failure(403,"Thao tác chưa được cấp quyền.");
+    }
+    c.version++;
+    log(action,c.id);
+    return summary(c);
+  }
+
+  function run(body, token) {
+    tick();
+    check(body && typeof body === "object" && !Array.isArray(body));
+    if (body.action === "stage") return {stage:stage()};
+    if (body.action === "login") return login(body);
+    check(session && typeof token === "string" && token === session.token,"Phiên đã khóa. Hãy đăng nhập lại.",401);
+    const user = data.users.find(u => u.enabled && u.id === session.id);
+    permit(user);
+    // Polls do not renew the session, refresh the vault or record a view.
+    if (body.action === "session") return {live:true};
+    const next = structuredClone(data);
+    let result;
+    try { result = command(next,user,body); }
+    catch (error) {
+      if (error.status === 403) { audit(data,user.id,"denied"); save(data); }
+      throw error;
+    }
+    save(next);
+    session.active = lastActive = clock();
+    if (body.action === "logout") session = undefined;
+    if (body.action === "seal") seal();
+    return result;
+  }
+  return {run, tick, bootstrap:() => bootstrap, close() { seal(); db.close(); }};
+}

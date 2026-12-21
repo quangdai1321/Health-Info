@@ -1,8 +1,13 @@
-# Quyền riêng tư của HealthInfo V4.1
+# Quyền riêng tư của HealthInfo V4.2
 
 Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
 
-## Dữ liệu đi đâu
+## Chọn đúng chế độ
+
+- Trên trang web, **Kho trên máy** vẫn dùng chung một mật khẩu. Mã người duyệt chỉ là thông tin mô phỏng.
+- **Phòng khám mini** là một gói tùy chọn, chạy bằng Node.js trên máy riêng. Trang web chỉ cung cấp tệp ZIP. Không đồng bộ tài khoản hoặc chuyển hồ sơ giữa hai chế độ.
+
+## Dữ liệu trên bản web
 
 | Thao tác | Xử lý và lưu giữ | Cách hạn chế rủi ro |
 |---|---|---|
@@ -15,14 +20,20 @@ Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nh�
 | Kho có mật khẩu | Mã hồ sơ, ngày, số đo, nguồn tham chiếu, lời giải thích và lịch sử duyệt được mã hóa trong IndexedDB. Nguồn tham chiếu có thể chứa mã cơ sở, tuổi, giới. Không có sao lưu tự động. | Dùng mật khẩu riêng. Ẩn thẻ khóa kho đang mở và xóa phiếu đang soạn. Chọn bánh răng của hồ sơ để xóa toàn bộ lịch sử của mã đó. Kết thúc phiên không xóa dữ liệu đã lưu. |
 | In hoặc tải FHIR | Có bước xác nhận. Bản xuất lược mã hồ sơ, ngày xét nghiệm, ghi chú và người duyệt. Kết quả vẫn có thể nhạy cảm. | Bảo vệ cả tệp, máy in, hàng đợi, bản sao lưu và thư mục tải xuống. Xóa kho không xóa các bản sao. |
 
-Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi mã độc trên máy. Mật khẩu bị mất không thể phục hồi. Không cam kết xóa vật lý khỏi bộ nhớ, bản sao lưu thiết bị hay dữ liệu đã được các phiên bản trước gửi đi. Nếu từng nhập khóa API trên thiết bị dùng chung, hãy thu hồi khóa tại nhà cung cấp. Đóng các thẻ cũ và kiểm tra nhãn **V4.1** trước khi thử.
+Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi mã độc trên máy. Mật khẩu bị mất không thể phục hồi. Không cam kết xóa vật lý khỏi bộ nhớ, bản sao lưu thiết bị hay dữ liệu đã được các phiên bản trước gửi đi. Nếu từng nhập khóa API trên thiết bị dùng chung, hãy thu hồi khóa tại nhà cung cấp. Đóng các thẻ cũ và kiểm tra nhãn **V4.2** trước khi thử.
+
+## Dữ liệu trên trạm Mini
+
+Dịch vụ chỉ nghe trên 127.0.0.1. Mỗi phiên sử dụng một tài khoản. QTV cấp hoặc khóa tài khoản và kiểm tra nhật ký. Người nhập xem các phiếu do mình tạo. Người duyệt chỉ nhận các phiếu được giao. Dịch vụ kiểm tra quyền theo tài khoản và mã phiếu trong từng yêu cầu. Không dùng AI, giọng đọc, ảnh, FHIR hay đường hầm trong trạm. Đăng xuất khi đổi người và dừng dịch vụ sau khi dùng.
+
+Tài khoản, các chỉ số, tình trạng xử lý, thông tin đồng ý mô phỏng và nhật ký ở cùng một kho mã hóa trên thiết bị. Nhật ký gồm thời điểm, mã nhân viên, hành động và mã liên quan. Các mã vẫn có thể nhạy cảm. Khi rút đồng ý, gỡ số đo trong kho hiện hành, giữ thông tin sự kiện. Không có xóa vật lý được kiểm chứng, đối soát độc lập hoặc bằng chứng chính chủ đã đồng ý. QTV nắm mật khẩu mở kho. Bảo vệ quyền hệ điều hành, thiết bị và mật khẩu này. Phạm vi kỹ thuật được mô tả trong README.md của gói Mini.
 
 ## Trước khi xem xét triển khai tại phòng khám
 
 Cơ sở cần đánh giá riêng theo mục đích, loại dữ liệu, hạ tầng và vai trò từng bên. Các hạng mục sau cần được người phụ trách bảo vệ dữ liệu, pháp chế và chuyên môn của cơ sở xác nhận.
 
 1. Lập danh sách dữ liệu, mục đích, căn cứ xử lý, bên tiếp nhận, nơi lưu, thời hạn, quy trình thực hiện quyền của chủ thể và địa chỉ tiếp nhận yêu cầu. Thiết kế thông báo và cơ chế ghi nhận, kiểm chứng, rút lại sự đồng ý nếu áp dụng. Xác định và ghi nhận ngoại lệ luật định nếu có. Nút thử AI, xác nhận tham chiếu và duyệt mô phỏng không phải sự đồng ý của người bệnh.
-2. Thiết lập tài khoản riêng, xác thực đủ mạnh, phân quyền tối thiểu theo nhiệm vụ, kiểm soát truy cập từng hồ sơ, nhật ký kiểm tra được và quản lý vòng đời khóa. Bản demo chưa có những chức năng cấp tổ chức này.
+2. Thiết lập tài khoản riêng, xác thực đủ mạnh, phân quyền tối thiểu theo nhiệm vụ, kiểm soát truy cập từng hồ sơ, nhật ký kiểm tra được và quản lý vòng đời khóa. Bản Mini mô phỏng một phần trên một trạm. Vẫn cần quản lý danh tính, xác thực đa yếu tố, kiểm soát độc lập và quy trình thu hồi quyền ở cấp cơ sở.
 3. Rà soát nghĩa vụ đánh giá tác động xử lý và chuyển dữ liệu xuyên biên giới nếu áp dụng, kể cả bên cung cấp hạ tầng, hỗ trợ kỹ thuật, nhật ký và sao lưu. Không kết luận vị trí xử lý chỉ dựa vào tên miền hoặc giao diện.
 4. Lập kế hoạch ứng phó, ghi nhận và thông báo vi phạm theo quy định áp dụng. Kiểm thử độc lập, diễn tập khôi phục và đánh giá lại khi thay đổi hệ thống.
 5. Áp dụng chế độ lưu giữ và tiếp cận hồ sơ y tế phù hợp. Không dùng thao tác xóa của bản minh họa thay cho quy trình lưu trữ hồ sơ bệnh án. Thẩm định quy tắc xét nghiệm và quy trình sử dụng với người có thẩm quyền.

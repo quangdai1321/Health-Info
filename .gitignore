@@ -60,3 +60,6 @@ src/demo/khoa.js
 R??-nhap*.json
 R??-diem*.json
 /demo/node_modules/
+/demo/mini/engine.cjs
+**/.healthinfo-mini-v1/
+**/mini.sqlite*

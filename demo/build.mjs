@@ -1,4 +1,5 @@
 // Only static assets from this allow-list are published and available offline.
+import { zipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -49,6 +50,19 @@ for (const file of files) {
   writeFileSync(join(output, file), data);
   hash.update(file).update(data);
 }
+// Build the standalone station from trusted project files only. No runtime
+// database, local configuration or external dependency tree enters the archive.
+const mini = join(demo,"mini");
+const engine = ["_chiso.js","pipeline.js","labs.js","clinic.js"].map(name =>
+  readFileSync(join(demo,name),"utf8")).join("\n") + "\nmodule.exports = {Clinic,Lab};\n";
+writeFileSync(join(mini,"engine.cjs"),engine);
+const entries = {"QUYEN-RIENG-TU.md":readFileSync(join(demo,"PRIVACY.md"))};
+for (const file of ["README.md","index.html","app.js","app.css","start.mjs","store.mjs","engine.cjs"]) {
+  entries[file] = readFileSync(join(mini,file));
+}
+const station = zipSync(entries,{level:9,mtime:new Date(2026,0,1)});
+writeFileSync(join(output,"HealthInfo-Mini.zip"),station);
+hash.update(station);
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v4 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v4.2 · ${version} · ${files.length} assets`);
