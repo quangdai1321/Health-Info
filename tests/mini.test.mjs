@@ -134,3 +134,75 @@ test("Serve only loopback assets and require a same-origin JSON request",async t
   assert.equal((await post(headers,"{}")).status,401);
   assert.equal((await post(headers,data)).status,200);
 });
+
+test("QTV profile stays private and password rotation preserves assignments and encrypted records",t => {
+  const folder = mkdtempSync(join(tmpdir(),"healthinfo-account-"));
+  const file = join(folder,"test.sqlite");
+  let store = clinic(file,engine);
+  t.after(() => {store.close(); rmSync(folder,{recursive:true,force:true});});
+  let token;
+  const enter = (id,code,pass) => { token = store.run(login(id,code,pass)).token; };
+  const act = (action,fields={}) => store.run({action,...fields},token);
+  enter("QTV",store.bootstrap());
+  const clerk = act("invite",{role:"intake"});
+  const reviewer = act("invite",{role:"review"});
+  const profile = {displayName:"Quản trị Mẫu",facility:"Cơ sở A & B"};
+  const next = randomUUID();
+  const rotate = {currentPassword:password,password:next,confirmPassword:next};
+  assert.equal(act("home").profile.displayName,"");
+  denied(400,() => act("updateProfile",{...profile,displayName:"<script>"}));
+  denied(400,() => act("updateProfile",{...profile,facility:"0123456789"}));
+  act("updateProfile",{...profile,id:"NV-999",role:"intake",enabled:false});
+  assert.equal(act("home").profile.facility,profile.facility);
+  enter(reviewer.id,reviewer.code);
+  assert.equal(act("home").profile,undefined);
+  denied(403,() => act("updateProfile",profile));
+  denied(403,() => act("changePassword",rotate));
+  enter(clerk.id,clerk.code);
+  assert.ok(!JSON.stringify(act("home")).includes(profile.displayName));
+  denied(403,() => act("updateProfile",profile));
+  denied(403,() => act("changePassword",rotate));
+  const {id:ref} = act("create",{...panel,reviewer:reviewer.id});
+  enter("QTV");
+  denied(400,() => act("changePassword",{...rotate,confirmPassword:"different"}));
+  denied(400,() => act("changePassword",{...rotate,currentPassword:randomUUID()}));
+  denied(400,() => act("changePassword",{...rotate,password:"abc",confirmPassword:"abc"}));
+  denied(400,() => act("changePassword",{...rotate,password,confirmPassword:password}));
+  assert.equal(act("home").profile.passwordChanged,undefined);
+  assert.equal(act("changePassword",rotate).stage,"locked");
+  denied(401,() => act("session"));
+  denied(401,() => enter("QTV"));
+  store.close();
+  const bytes = readFileSync(file);
+  for (const secret of [profile.displayName,profile.facility,password,next]) assert.ok(!bytes.includes(secret));
+  store = clinic(file,engine);
+  enter("QTV",undefined,next);
+  const account = act("home");
+  assert.equal(account.profile.displayName,profile.displayName);
+  assert.ok(account.profile.passwordChanged && account.profile.createdAt && account.profile.lastLogin);
+  assert.deepEqual(account.events.filter(e => e.event === "passwordChanged").map(e => e.actor),["QTV"]);
+  for (const secret of [profile.displayName,profile.facility,password,next]) {
+    assert.ok(!JSON.stringify(account.events).includes(secret));
+  }
+  act("updateProfile",{displayName:"",facility:""});
+  assert.equal(act("home").profile.facility,"");
+  enter(reviewer.id);
+  assert.equal(act("view",{ref}).items[0].value,"7.123 mmol/L");
+});
+
+test("A conflicting password update cannot overwrite a newer copy of the vault",t => {
+  const folder = mkdtempSync(join(tmpdir(),"healthinfo-conflict-"));
+  const file = join(folder,"test.sqlite");
+  const writer = clinic(file,engine);
+  const {token} = writer.run(login("QTV",writer.bootstrap()));
+  const active = clinic(file,engine);
+  t.after(() => {writer.close(); active.close(); rmSync(folder,{recursive:true,force:true});});
+  const current = active.run(login("QTV")).token;
+  active.run({action:"updateProfile",displayName:"Demo",facility:"PK"},current);
+  const next = randomUUID();
+  denied(409,() => writer.run({action:"changePassword",currentPassword:password,password:next,confirmPassword:next},token));
+  assert.equal(writer.run({action:"stage"}).stage,"locked");
+  active.run({action:"seal"},current);
+  const again = active.run(login("QTV")).token;
+  assert.equal(active.run({action:"home"},again).profile.displayName,"Demo");
+});

@@ -24,7 +24,7 @@ Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi 
 
 ## Dữ liệu trên trạm Mini
 
-Dịch vụ chỉ nghe trên 127.0.0.1. Mỗi phiên sử dụng một tài khoản. QTV cấp hoặc khóa tài khoản và kiểm tra nhật ký. Người nhập xem các phiếu do mình tạo. Người duyệt chỉ nhận các phiếu được giao. Dịch vụ kiểm tra quyền theo tài khoản và mã phiếu trong từng yêu cầu. Không dùng AI, giọng đọc, ảnh, FHIR hay đường hầm trong trạm. Đăng xuất khi đổi người và dừng dịch vụ sau khi dùng.
+Dịch vụ chỉ nghe trên 127.0.0.1. Mỗi phiên sử dụng một tài khoản. QTV cấp hoặc khóa tài khoản và kiểm tra nhật ký. Tên hiển thị và tên cơ sở giả lập trong hồ sơ QTV là tùy chọn, chỉ trả về cho QTV. Đổi mật khẩu yêu cầu xác thực lại, mã hóa lại kho và khóa phiên. Người nhập xem các phiếu do mình tạo. Người duyệt chỉ nhận các phiếu được giao. Dịch vụ kiểm tra quyền theo tài khoản và mã phiếu trong từng yêu cầu. Không dùng AI, giọng đọc, ảnh, FHIR hay đường hầm trong trạm. Đăng xuất khi đổi người và dừng dịch vụ sau khi dùng.
 
 Tài khoản, các chỉ số, tình trạng xử lý, thông tin đồng ý mô phỏng và nhật ký ở cùng một kho mã hóa trên thiết bị. Nhật ký gồm thời điểm, mã nhân viên, hành động và mã liên quan. Các mã vẫn có thể nhạy cảm. Khi rút đồng ý, gỡ số đo trong kho hiện hành, giữ thông tin sự kiện. Không có xóa vật lý được kiểm chứng, đối soát độc lập hoặc bằng chứng chính chủ đã đồng ý. QTV nắm mật khẩu mở kho. Bảo vệ quyền hệ điều hành, thiết bị và mật khẩu này. Phạm vi kỹ thuật được mô tả trong README.md của gói Mini.
 

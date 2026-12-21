@@ -1,4 +1,4 @@
-# HealthInfo Mini 4.2 · Trạm xét nghiệm thử nghiệm
+# HealthInfo Mini 4.2.1 · Trạm xét nghiệm thử nghiệm
 
 **Chỉ dùng dữ liệu giả lập.** Mỗi phiếu là một lượt thử riêng. Không dùng cho người bệnh, chẩn đoán, lưu bệnh án hay ký duyệt thật. Đọc QUYEN-RIENG-TU.md trong gói phát hành.
 
@@ -12,6 +12,14 @@
 6. Kích hoạt người duyệt trước khi nhập phiếu. Người nhập bấm **Tạo phiếu**, xác nhận mô phỏng, chọn người duyệt, **Điền ví dụ**, kiểm tra rồi chuyển duyệt. Chỉ dùng mã xét nghiệm, giá trị, đơn vị và khoảng giả lập. Danh mục dùng chung với bản web, không suy diễn ngưỡng khi thiếu khoảng.
 7. Người duyệt mở phiếu được giao và duyệt hoặc trả lại. Người nhập sửa phiếu bị trả lại và gửi lại. Cả hai chỉ được xem các phiếu có liên quan. QTV có thể tạm khóa tài khoản và xem 100 sự kiện gần nhất.
 8. Người nhập có thể **Rút đồng ý** để dừng truy cập và loại số đo khỏi trạng thái hiện hành. Nhật ký và mã liên quan vẫn được giữ. Không có cam kết xóa vật lý. Việc rút ở đây chỉ mô phỏng mục đích lưu, đối chiếu và duyệt tại máy. Không áp dụng quy trình này cho hồ sơ bệnh án thật.
+
+## Hồ sơ quản trị
+
+Đăng nhập bằng mã **QTV** rồi bấm **Hồ sơ quản trị**. Điền tên hiển thị và tên cơ sở giả lập rồi chọn **Lưu hồ sơ**. Để trống cả hai và lưu nếu muốn khôi phục nhãn mặc định. Mã đăng nhập và vai trò được giữ cố định. Nhật ký ghi loại thao tác, thời gian và mã QTV. Chỉ QTV thấy hai tên này.
+
+Để đổi mật khẩu, chọn **Hồ sơ quản trị** → **Đổi mật khẩu**. Nhập mật khẩu hiện tại, nhập hai lần mật khẩu mới từ 15 đến 128 ký tự và chọn **Đổi mật khẩu và khóa kho**. Ghi nhớ mật khẩu mới trước khi xác nhận. Kho sẽ được mã hóa lại và phiên đang dùng kết thúc. Mở lại bằng QTV và mật khẩu mới. Các tài khoản nhân viên giữ mật khẩu riêng của họ.
+
+Khi nâng cấp từ 4.2, lưu xong công việc, dừng máy chủ cũ bằng Ctrl+C và khởi động 4.2.1 với cùng tài khoản hệ điều hành. Tải lại trang. Kho cũ sử dụng được ngay, không cần tạo lại tài khoản.
 
 ## Giới hạn bảo vệ
 

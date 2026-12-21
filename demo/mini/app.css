@@ -64,7 +64,25 @@ dialog::backdrop{background:#101f4066;backdrop-filter:blur(4px)}
 #close{padding:6px 10px}
 .empty{text-align:center;padding:32px 10px;background:var(--bg);border-radius:12px}
 footer{text-align:center;margin:28px 0}
+.admin-card{padding:18px 24px;background:linear-gradient(115deg,#fff 42%,#eef4ff);gap:16px}
+.admin-card button{color:#214dad;border-color:#c6d6f6}
+.admin-card svg{width:18px;height:18px}
+.identity{display:flex;align-items:center;gap:14px;min-width:0;overflow-wrap:anywhere}
+.identity b{display:block;font-size:17px;line-height:1.35}
+.identity small{display:block;margin-top:3px}
+.avatar{display:grid;place-items:center;flex:none;background:#244fad;color:white;border-radius:50%;width:48px;height:48px;font-size:17px;font-weight:700}
+.profile-heading{background:var(--bg);border-radius:14px;padding:16px}
+.profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.security{border-top:1px solid var(--line);padding-top:18px;gap:12px}
+.security dl{margin:0;display:grid;gap:8px;font-size:14px}
+.security dl div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.security dt{color:var(--muted)}
+.security dd{margin:0;font-weight:600}
+#security .tip{margin:0}
 @media(max-width:740px){
+ .profile-fields{grid-template-columns:1fr}
+ .admin-card button,#profile button,#security button{width:100%}
+ .security dl div{flex-direction:column;gap:0}
  .wrap{width:92vw}
  .login{grid-template-columns:1fr;margin:0}
  .intro{gap:8px}.intro svg{display:none}

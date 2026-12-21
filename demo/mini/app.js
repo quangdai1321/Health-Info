@@ -5,6 +5,7 @@
   const roles = {admin:"Quản trị",intake:"Nhập liệu",review:"Duyệt phiếu"};
   const states = {pending:"Chờ duyệt",approved:"Đã duyệt",returned:"Cần sửa"};
   const events = {
+    profileUpdated:"Cập nhật hồ sơ quản trị",passwordChanged:"Đổi mật khẩu quản trị",reauthFailed:"Xác thực lại không thành công",
     setup:"Tạo kho",login:"Đăng nhập",failed:"Đăng nhập không thành công",activate:"Kích hoạt",logout:"Đăng xuất",
     timeout:"Hết phiên",replaced:"Đổi phiên",seal:"Khóa kho",invite:"Cấp lời mời",renew:"Cấp lại lời mời",
     disable:"Tạm khóa tài khoản",enable:"Mở lại tài khoản",denied:"Từ chối truy cập",home:"Xem danh sách",
@@ -55,7 +56,7 @@
     me = list = null;
     $("screen").replaceChildren();
     $("logout").hidden = true;
-    $("account").textContent = "Trạm nội bộ · V4.2";
+    $("account").textContent = "Trạm nội bộ · V4.2.1";
     notice();
   }
   function leave() {
@@ -67,7 +68,7 @@
   // operator stopped the service. This check must never keep a session open.
   async function verify() {
     const current = me;
-    if (!current || document.hidden) return;
+    if (!current || document.hidden || busy) return;
     try {
       const res = await post({action:"session"},current.token,AbortSignal.timeout(5000));
       if (!res.ok || !(await res.json()).live) throw new Error();
@@ -133,8 +134,86 @@
       </form></div>`;
   }
 
+  function adminIdentity() {
+    const p = list.profile;
+    const name = p.displayName || "Quản trị viên";
+    const words = name.split(" ");
+    const initials = p.displayName
+      ? (words[0][0]+(words.length > 1 ? words.at(-1)[0] : "")).toLocaleUpperCase("vi-VN") : "QT";
+    return `<div class="identity">
+      <span class="avatar" aria-hidden="true">${esc(initials)}</span>
+      <div><b>${esc(name)}</b><small>QTV · ${esc(p.facility || "Trạm nội bộ")}</small></div>
+      </div>`;
+  }
+  function profile() {
+    const p = list.profile;
+    show("Hồ sơ quản trị",`<div class="stack">
+      <div class="profile-heading row">${adminIdentity()}<span class="pill">Quản trị</span></div>
+      <form id="profile" autocomplete="off">
+        <div class="profile-fields">
+          <label>Tên hiển thị<input id="displayName" maxlength="48" placeholder="Quản trị viên"></label>
+          <label>Tên cơ sở<input id="facility" maxlength="72" placeholder="Trạm nội bộ"></label>
+        </div>
+        <small>Dùng tên giả lập. Để trống rồi lưu để trở về mặc định. Chỉ QTV thấy hai tên này.</small>
+        <div class="row"><small>Mã đăng nhập cố định <b>QTV</b></small><button class="primary">Lưu hồ sơ</button></div>
+      </form>
+      <section class="security stack" aria-label="Bảo mật">
+        <h3>Bảo mật tài khoản</h3>
+        <dl>
+          <div><dt>Ngày tạo</dt><dd>${p.createdAt ? time(p.createdAt) : "Chưa ghi nhận"}</dd></div>
+          <div><dt>Đăng nhập gần nhất</dt><dd>${p.lastLogin ? time(p.lastLogin) : "Chưa ghi nhận"}</dd></div>
+          <div><dt>Đổi mật khẩu gần nhất</dt><dd>${p.passwordChanged ? time(p.passwordChanged) : "Chưa đổi"}</dd></div>
+        </dl>
+        ${btn("password","Đổi mật khẩu")}
+      </section>
+    </div>`);
+    $("displayName").value = p.displayName;
+    $("facility").value = p.facility;
+    $("displayName").focus();
+  }
+  function security() {
+    const p = list.profile;
+    if (($("displayName").value !== p.displayName || $("facility").value !== p.facility) &&
+        !confirm("Bỏ các chỉnh sửa hồ sơ chưa lưu và tiếp tục đổi mật khẩu?")) return;
+    show("Đổi mật khẩu quản trị",`<form id="security" autocomplete="off">
+      <p class="tip">Mật khẩu QTV cũng mở kho. Sau khi đổi, kho sẽ khóa và bạn cần đăng nhập lại. Không có chức năng khôi phục nếu quên mật khẩu.</p>
+      <label>Mật khẩu hiện tại<input id="currentPassword" type="password" required maxlength="128" autocomplete="current-password"></label>
+      <label>Mật khẩu mới<input id="newPassword" type="password" required minlength="15" maxlength="128" autocomplete="new-password" placeholder="Từ 15 đến 128 ký tự"></label>
+      <label>Nhập lại mật khẩu mới<input id="confirmPassword" type="password" required minlength="15" maxlength="128" autocomplete="new-password"></label>
+      <div class="row">${btn("profile","Quay lại")}<button class="primary">Đổi mật khẩu và khóa kho</button></div>
+    </form>`);
+    $("currentPassword").focus();
+  }
+  async function changePassword() {
+    if ($("newPassword").value !== $("confirmPassword").value) throw new Error("Mật khẩu mới nhập lại chưa khớp.");
+    const form = $("security");
+    const button = form.querySelector(".primary");
+    button.disabled = true;
+    button.textContent = "Đang mã hóa lại kho…";
+    try {
+      await api("changePassword",{currentPassword:$("currentPassword").value,
+        password:$("newPassword").value,confirmPassword:$("confirmPassword").value});
+      wipe();
+      login("locked");
+      notice("Đã đổi mật khẩu và khóa kho. Hãy đăng nhập QTV bằng mật khẩu mới.");
+    } finally {
+      if (form.isConnected) {
+        form.reset();
+        button.disabled = false;
+        button.textContent = "Đổi mật khẩu và khóa kho";
+        $("currentPassword").focus();
+      }
+    }
+  }
   function admin() {
-    return `<section class="card stack">
+    return `<section class="admin-card card row">
+      ${adminIdentity()}
+      <button type="button" data-op="profile">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 20v-2a5 5 0 0 1 5-5h4"/><circle cx="11" cy="7" r="4"/>
+          <path stroke-linejoin="round" d="m13 20 1-4 6-6 3 3-6 6-4 1Z"/>
+        </svg>Hồ sơ quản trị</button>
+    </section><section class="card stack">
       <div class="row"><h2>Tài khoản nhân viên</h2><div class="inline">
         ${btn("invite","Cấp quyền nhập liệu","intake")}${btn("invite","Cấp quyền duyệt","review","primary")}</div></div>
       <p>Quản trị viên quản lý tài khoản và xem nhật ký. Màn hình này không hiển thị các kết quả xét nghiệm.</p>
@@ -216,6 +295,12 @@
       case "back": case "join": return login("ready",op === "join");
       case "seal": await api("seal"); wipe(); return login("locked");
       case "refresh": return home();
+      case "profile": return profile();
+      case "password": return security();
+      case "changePassword": return changePassword();
+      case "saveProfile":
+        await api("updateProfile",{displayName:$("displayName").value,facility:$("facility").value});
+        return home("Đã lưu hồ sơ quản trị.");
       case "invite": case "renew": {
         const info = await api(op,op === "invite" ? {role:ref} : {ref});
         await home();
@@ -262,7 +347,8 @@
   }
   document.addEventListener("submit",event => {
     event.preventDefault();
-    task(() => operate(event.target.id === "edit" ? "save" : "login"));
+    const op = {login:"login",edit:"save",profile:"saveProfile",security:"changePassword"}[event.target.id];
+    if (op) task(() => operate(op));
   });
   document.addEventListener("click",event => {
     const button = event.target.closest("[data-op]");

@@ -49,13 +49,16 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     key?.fill(0);
     key = data = session = undefined;
   }
-  function save(next) {
+  // Replace salt and encrypted contents together so rotation has a single
+  // commit point. Never change the in-memory salt before that write succeeds.
+  function save(next, writeKey = key, writeSalt = salt) {
     try {
-      const payload = encrypt(key,next);
+      const payload = encrypt(writeKey,next);
       const result = revision
-        ? db.prepare("UPDATE vault SET data=?,rev=rev+1 WHERE id=1 AND rev=?").run(payload,revision)
-        : db.prepare("INSERT OR IGNORE INTO vault VALUES(1,?,1,?)").run(salt,payload);
+        ? db.prepare("UPDATE vault SET data=?,salt=?,rev=rev+1 WHERE id=1 AND rev=?").run(payload,writeSalt,revision)
+        : db.prepare("INSERT OR IGNORE INTO vault VALUES(1,?,1,?)").run(writeSalt,payload);
       check(result.changes === 1,"Kho đã thay đổi. Dừng và mở lại dịch vụ.",409);
+      salt = writeSalt;
       revision++;
       data = next;
     } catch (e) {
@@ -77,9 +80,16 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     }
     if (key && clock() - lastActive >= 1800000) seal();
   }
-  function login(body) {
+  function limitAttempts() {
     failures = failures.filter(at => clock()-at < 60000);
-    check(failures.length < 5,"Tạm dừng đăng nhập. Thử lại sau một phút.",429);
+    check(failures.length < 5,"Tạm dừng xác thực. Thử lại sau một phút.",429);
+  }
+  function newPassword(password) {
+    check(typeof password === "string" && password.length <= 128 && password.trim().length >= 15,
+      "Chọn mật khẩu riêng từ 15 đến 128 ký tự.");
+  }
+  function login(body) {
+    limitAttempts();
     const {id,password,code} = body;
     check(typeof id === "string" && id.length <= 20 && typeof password === "string" && password.length <= 128);
     const fail = () => {
@@ -87,13 +97,10 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       if (key) { audit(data,"—","failed"); save(data); }
       throw new Failure(401,"Kiểm tra mã, mật khẩu hoặc trạng thái tài khoản.");
     };
-    function newPassword() {
-      check(password.trim().length >= 15,"Chọn mật khẩu riêng từ 15 đến 128 ký tự.");
-    }
     let event = "login";
     if (!revision) {
       if (id !== "QTV" || code !== bootstrap) fail();
-      newPassword();
+      newPassword(password);
       key = derive(password,salt);
       data = {users:[{id,role:"admin",enabled:true}],cases:[],events:[]};
       event = "setup";
@@ -116,7 +123,7 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       if (code) {
         if (!user?.invite || user.until <= clock() || typeof code !== "string" ||
             !timingSafeEqual(digest(code),Buffer.from(user.invite,"hex"))) fail();
-        newPassword();
+        newPassword(password);
         user.salt = rand(16);
         user.hash = derive(password,user.salt).toString("hex");
         delete user.invite;
@@ -136,6 +143,42 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     lastActive = clock();
     session = {id,token:rand(32),active:lastActive};
     return {id,role:data.users.find(u => u.id === id).role,token:session.token};
+  }
+  function profileField(value,limit) {
+    check(typeof value === "string" && value.length <= limit,"Kiểm tra độ dài tên hiển thị và tên cơ sở.");
+    const clean = value.normalize("NFC").trim().replace(/ +/g," ");
+    check(!clean || (/^[\p{L}\p{M}\p{N} .,'’()&–-]+$/u.test(clean) &&
+      /\p{L}/u.test(clean) && !Clinic.hasIdentifier(clean)),
+      "Chỉ dùng tên giả lập. Bỏ thông tin định danh và ký tự đặc biệt.");
+    return clean;
+  }
+  function rotatePassword(next,user,{currentPassword,password,confirmPassword}) {
+    permit(user.role === "admin" && user.id === "QTV");
+    limitAttempts();
+    check(typeof currentPassword === "string" && currentPassword.length > 0 && currentPassword.length <= 128,
+      "Nhập mật khẩu hiện tại.");
+    newPassword(password);
+    check(password === confirmPassword,"Mật khẩu mới nhập lại chưa khớp.");
+    const candidate = derive(currentPassword,salt);
+    const valid = timingSafeEqual(candidate,key);
+    candidate.fill(0);
+    if (!valid) {
+      failures.push(clock());
+      audit(next,user.id,"reauthFailed");
+      save(next);
+      throw new Failure(400,"Mật khẩu hiện tại chưa đúng.");
+    }
+    check(password !== currentPassword,"Mật khẩu mới phải khác mật khẩu hiện tại.");
+    const freshSalt = randomBytes(16);
+    const freshKey = derive(password,freshSalt);
+    try {
+      audit(next,user.id,"passwordChanged");
+      save(next,freshKey,freshSalt);
+      seal();
+      return {stage:"locked"};
+    } finally {
+      freshKey.fill(0);
+    }
   }
   const summary = ({id,owner,reviewer,at,status,version}) => ({id,owner,reviewer,at,status,version});
   function rows(body) {
@@ -161,9 +204,26 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       log(action);
       return {};
     }
+    if (action === "updateProfile") {
+      permit(admin && id === "QTV");
+      const account = next.users.find(u => u.id === id);
+      account.profile = {
+        displayName:profileField(body.displayName,48),
+        facility:profileField(body.facility,72)
+      };
+      log("profileUpdated");
+      return {};
+    }
     if (action === "home") {
       log("home");
       if (admin) return {
+        profile:{
+          displayName:user.profile?.displayName ?? "",
+          facility:user.profile?.facility ?? "",
+          createdAt:next.events.find(e => e.actor === id && e.event === "setup")?.at,
+          lastLogin:next.events.findLast(e => e.actor === id && ["login","setup"].includes(e.event))?.at,
+          passwordChanged:next.events.findLast(e => e.actor === id && e.event === "passwordChanged")?.at
+        },
         users:next.users.slice(1).map(u => ({id:u.id,role:u.role,enabled:u.enabled,
           active:!!u.hash,expired:u.until <= clock()})),
         events:next.events.slice(-100).reverse()
@@ -271,7 +331,10 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     if (body.action === "session") return {live:true};
     const next = structuredClone(data);
     let result;
-    try { result = command(next,user,body); }
+    try {
+      if (body.action === "changePassword") return rotatePassword(next,user,body);
+      result = command(next,user,body);
+    }
     catch (error) {
       if (error.status === 403) { audit(data,user.id,"denied"); save(data); }
       throw error;
