@@ -1,19 +1,19 @@
-# Quyền riêng tư của HealthInfo V4.5
+# Quyền riêng tư của HealthInfo V4.6
 
 Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
 
 ## Chọn đúng chế độ
 
-**Đăng nhập** có hai lối vào. Chọn **Cá nhân** để mở lịch sử trên trình duyệt. Chọn **Phòng khám** để xem hướng dẫn rồi mở trạm tại `http://127.0.0.1:8174/`. Trang web không kiểm tra tự động xem trạm có chạy hay không. Liên kết mở trạm không chứa dữ liệu và không gửi mật khẩu từ biểu mẫu này sang biểu mẫu khác. Từ Mini, chọn **Cá nhân** và xác nhận sẽ mở website trên Vercel. Máy chủ web có thể nhận IP và thông tin trình duyệt như khi truy cập trực tiếp.
+**Đăng nhập** có hai lối vào. Chọn **Sổ cá nhân** để mở lịch sử trên trình duyệt. Chọn **Trạm Mini** để xem hướng dẫn rồi mở trạm tại `http://127.0.0.1:8174/`. Trang web không kiểm tra tự động xem trạm có chạy hay không. Liên kết mở trạm không chứa dữ liệu và không gửi mật khẩu từ biểu mẫu này sang biểu mẫu khác. Từ Mini, chọn **Sổ cá nhân** và xác nhận sẽ mở website trên Vercel. Máy chủ web có thể nhận IP và thông tin trình duyệt như khi truy cập trực tiếp.
 
 - Trên trang web, **Kho trên máy** vẫn dùng chung một mật khẩu. Mã người duyệt chỉ là thông tin mô phỏng.
-- **Phòng khám mini** là một gói tùy chọn, chạy bằng Node.js trên máy riêng. Trang web chỉ cung cấp tệp ZIP. Không đồng bộ tài khoản hoặc chuyển hồ sơ giữa hai chế độ.
+- **Phòng khám mini** là một gói tùy chọn, chạy bằng Node.js trên máy riêng. Trang web chỉ cung cấp tệp ZIP. Không đồng bộ tài khoản. BN có thể chủ động chuyển lịch sử bằng tệp .hix.
 
 ## Tài khoản cá nhân trên web và ứng dụng
 
 - **Sức khỏe của tôi** dùng mã cá nhân và mật khẩu để mở lịch sử trong IndexedDB. Mã được băm làm khóa tra cứu, không dùng tên hay thông tin định danh. Ai đọc được bộ nhớ trình duyệt có thể biết số tài khoản và thử đối chiếu mã. Đây là tài khoản cục bộ, không xác minh danh tính ngoài đời.
 - Kho cá nhân tách dữ liệu với kho hồ sơ, cùng nguồn web. Mã chạy trên nguồn này và thiết bị cần được tin cậy. Dữ liệu trong lúc mở kho có thể bị đọc. Ẩn trang, đăng xuất hoặc 5 phút không thao tác sẽ đóng phiên và xóa màn hình. Không dùng trên máy lạ.
-- Tệp .hix chỉ chứa liên kết ngẫu nhiên, thời điểm xuất và các phiếu đã duyệt mô phỏng của một hồ sơ, gồm ngày, mã phiếu, mã xét nghiệm, giá trị, đơn vị và dữ liệu đối chiếu. Nhật ký, ghi chú, tên người duyệt và diễn giải AI bị loại bỏ. Xuất lần đầu tạo mã liên kết trong hồ sơ. Tệp .hibak chứa bản sao lịch sử cá nhân để chuyển máy.
+- Tệp .hix chỉ chứa liên kết ngẫu nhiên, thời điểm xuất và các phiếu đã duyệt mô phỏng của một hồ sơ, gồm ngày, mã phiếu, mã xét nghiệm, giá trị, đơn vị và dữ liệu đối chiếu. Nhật ký, ghi chú, tên người duyệt và diễn giải AI bị loại bỏ. Bản web tạo mã liên kết khi xuất lần đầu. Trạm Mini tạo mã liên kết riêng khi cấp tài khoản BN và mã ngẫu nhiên cho từng phiếu khi liên kết. Tệp .hibak chứa bản sao lịch sử cá nhân để chuyển máy.
 - Tệp dùng AES-GCM với khóa dẫn xuất bằng PBKDF2 như kho trên máy. Mật khẩu mở .hix được tạo khi xuất. Mật khẩu .hibak là mật khẩu cá nhân. Tệp không có chữ ký của phòng khám. Không dùng tệp làm chứng cứ xác nhận kết quả. Kiểm tra người nhận trước khi chuyển, gửi mật khẩu qua kênh riêng và kiểm soát thư mục tải xuống.
 - Không có đồng bộ tự động giữa máy, trình duyệt, app hoặc trạm Mini. Thu hồi, xóa và chỉnh sửa không ảnh hưởng những bản đã tải, kể cả bản sao lưu hệ điều hành. Xóa dữ liệu trang có thể làm mất tài khoản và lịch sử trên máy.
 
@@ -36,7 +36,9 @@ Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi 
 
 Dịch vụ chỉ nghe trên 127.0.0.1. Mỗi phiên sử dụng một tài khoản. QTV cấp hoặc khóa tài khoản và kiểm tra nhật ký. Tên hiển thị và tên cơ sở giả lập trong hồ sơ QTV là tùy chọn, chỉ trả về cho QTV. Đổi mật khẩu yêu cầu xác thực lại, mã hóa lại kho và khóa phiên. Người nhập xem các phiếu do mình tạo. Người duyệt chỉ nhận các phiếu được giao. Dịch vụ kiểm tra quyền theo tài khoản và mã phiếu trong từng yêu cầu. Không dùng AI, giọng đọc, ảnh, FHIR hay đường hầm trong trạm. Đăng xuất khi đổi người và dừng dịch vụ sau khi dùng.
 
-Tài khoản, các chỉ số, tình trạng xử lý, thông tin đồng ý mô phỏng và nhật ký ở cùng một kho mã hóa trên thiết bị. Nhật ký gồm thời điểm, mã nhân viên, hành động và mã liên quan. Các mã vẫn có thể nhạy cảm. Khi rút đồng ý, gỡ số đo trong kho hiện hành, giữ thông tin sự kiện. Không có xóa vật lý được kiểm chứng, đối soát độc lập hoặc bằng chứng chính chủ đã đồng ý. QTV nắm mật khẩu mở kho. Bảo vệ quyền hệ điều hành, thiết bị và mật khẩu này. Phạm vi kỹ thuật được mô tả trong README.md của gói Mini.
+BN chỉ xem và tải lịch sử đã duyệt gắn với chính tài khoản đó. QTV, NV và BS xác nhận đối chiếu giả lập khi cấp tài khoản, liên kết và duyệt phiếu. Mã nhận phiếu khác mã kích hoạt. Trạm lưu bản băm của mã, giới hạn hiệu lực trong 10 phút và hủy mã khi dùng, thay mã, hủy hoặc khóa tài khoản. Thu hồi liên kết ngăn xem lại tại trạm. Tệp .hix đã tải không tự thay đổi. Cần kiểm soát bản sao, mật khẩu tệp và máy dùng chung.
+
+Tài khoản, các chỉ số, tình trạng xử lý, thông tin đồng ý mô phỏng và nhật ký ở cùng một kho mã hóa trên thiết bị. Nhật ký gồm thời điểm, mã tài khoản, hành động và mã liên quan. Các mã vẫn có thể nhạy cảm. Khi rút đồng ý, gỡ số đo trong kho hiện hành, giữ thông tin sự kiện. Không có xóa vật lý được kiểm chứng, đối soát độc lập hoặc bằng chứng chính chủ đã đồng ý. QTV nắm mật khẩu mở kho. Bảo vệ quyền hệ điều hành, thiết bị và mật khẩu này. Phạm vi kỹ thuật được mô tả trong README.md của gói Mini.
 
 ## Trước khi xem xét triển khai tại phòng khám
 

@@ -4,6 +4,9 @@ import secrets
 import subprocess
 import tempfile
 import zipfile
+from threading import Thread
+from http.server import ThreadingHTTPServer
+from check_demo_offline import StaticSite
 
 from playwright.sync_api import sync_playwright
 
@@ -46,7 +49,7 @@ def workflow(page, code, origin):
         page.click("#login button.primary")
         page.wait_for_selector("#logout")
         assert page.is_hidden(".account-switch")
-        expected = {"QTV": "Quản lý truy cập", "NV": "Nhập phiếu xét nghiệm", "BS": "Duyệt phiếu xét nghiệm"}
+        expected = {"BN": "Sức khỏe của tôi", "QTV": "Quản lý truy cập", "NV": "Nhập phiếu xét nghiệm", "BS": "Duyệt phiếu xét nghiệm"}
         page.wait_for_selector("h1")
         assert expected[user.split("-")[0]] == page.inner_text("h1")
 
@@ -58,6 +61,9 @@ def workflow(page, code, origin):
 
     def invite(role):
         page.click(f'button[data-ref="{role}"]')
+        if role == "patient":
+            page.check("#patientVerified")
+            action("confirmPatient")
         page.wait_for_selector("#inviteCode")
         user = page.inner_text("#title").split(" · ")[-1]
         value = page.inner_text("#inviteCode")
@@ -92,6 +98,16 @@ def workflow(page, code, origin):
     assert "Quản trị Mẫu" in page.inner_text(".identity")
     clerk = invite("intake")
     reviewer = invite("review")
+    patient = invite("patient")
+    layout()
+    logout()
+    login(*patient)
+    assert not page.locator('[data-op="view"]').count()
+    page.once("dialog", lambda dialog: dialog.accept())
+    action("pair")
+    pairing = page.inner_text("#pairCode")
+    page.click("#close")
+    assert pairing not in page.inner_text("body")
     layout()
     logout()
     login(*reviewer)
@@ -103,6 +119,10 @@ def workflow(page, code, origin):
     assert page.is_disabled("#values")
     page.check("#consent")
     page.select_option("#reviewer", reviewer[0])
+    page.check("#connect")
+    page.fill("#patientId", patient[0])
+    page.fill("#pairCodeInput", pairing)
+    page.check("#verifiedPatient")
     action("sample")
     page.check("#confirmed")
     page.click("#edit button.primary")
@@ -128,14 +148,43 @@ def workflow(page, code, origin):
     login(reviewer[0])
     action("view")
     page.check("#confirmed")
+    page.fill("#recipient", "BN-000")
+    action("approve")
+    page.wait_for_selector("#error:not(:empty)")
+    page.fill("#recipient", patient[0])
     action("approve")
     page.wait_for_selector(".pill.approved")
+    logout()
+    login(patient[0])
+    assert "5,2" in page.inner_text("#chart")
+    assert page.locator("#metric option").count() == 3
+    page.select_option("#metric", index=1)
+    assert "36" in page.inner_text("#chart")
+    layout()
+    page.click('.past [data-op="view"]')
+    page.wait_for_selector("#detail table")
+    assert "Âm tính" in page.inner_text("#detail")
+    for text in (clerk[0], reviewer[0], "XN-", "Rút đồng ý"):
+        assert text not in page.inner_text("#detail")
+    layout()
+    page.click("#close")
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_download() as download:
+        action("exportHistory")
+    secret = page.inner_text("#fileSecret")
+    path = download.value.path()
+    assert all(x.encode() not in path.read_bytes() for x in (secret, patient[0], "U-NIT"))
+    page.click("#close")
+    assert secret not in page.inner_text("body")
     logout()
     login(clerk[0])
     action("view")
     page.once("dialog", lambda dialog: dialog.accept())
     action("withdraw")
     page.wait_for_selector(".empty")
+    logout()
+    login(patient[0])
+    assert not page.locator('[data-op="view"]').count() and not page.locator("#chart").count()
     logout()
     login("QTV")
     assert "Rút đồng ý" in page.inner_text("#screen") and "5,2" not in page.inner_text("#screen")
@@ -154,14 +203,50 @@ def workflow(page, code, origin):
     assert "Mở kho" in page.inner_text("#login")
     assert not errors, errors
     assert all(r.startswith(origin + "/") for r in requests)
-    print("OK: ZIP, setup, admin profile, password change, activation, correction, approval, withdrawal, audit, seal, loopback, layout")
+    import_snapshot(page.context.browser, path, patient[0], secret)
+    print("OK: BN activation, linking, approved history, .hix handoff, ZIP, setup, admin profile, password change, activation, correction, approval, withdrawal, audit, seal, loopback, layout")
+
+
+def import_snapshot(browser, path, code, secret):
+    # Separate origin and browser profile, just like moving the file to another device.
+    web = ThreadingHTTPServer(("127.0.0.1", 0), StaticSite)
+    Thread(target=web.serve_forever, daemon=True).start()
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.set_default_timeout(12000)
+        page.goto(f"http://127.0.0.1:{web.server_port}/me/")
+        page.wait_for_selector("#appState[data-status=ready]")
+        context.set_offline(True)
+        page.click('[data-page="create"]')
+        password = secrets.token_urlsafe(24)
+        page.fill("#userId", "LOCAL-TEST")
+        page.fill("#userPass", password)
+        page.fill("#repeat", password)
+        page.click("#enter")
+        page.click("#receive")
+        page.set_input_files("#reportFile", path)
+        page.fill("#reportCode", code)
+        page.fill("#reportKey", secret)
+        page.click("#fields .primary")
+        page.wait_for_selector("#mine,#problem:not(:empty)")
+        assert page.is_visible("#mine"), page.inner_text("#problem")
+        page.check("#mine")
+        page.click("#fields .primary")
+        page.wait_for_selector("#sheet", state="hidden")
+        assert page.locator("#historyRows button").count() == 1
+        assert "Âm tính" in page.inner_text("#recentItems")
+    finally:
+        context.close()
+        web.shutdown()
+        web.server_close()
 
 
 def check(archive=DEMO / "public/HealthInfo-Mini.zip"):
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as runner:
         with zipfile.ZipFile(archive) as z:
             assert set(z.namelist()) == {"app.css", "app.js", "index.html", "README.md", "QUYEN-RIENG-TU.md",
-                                         "engine.cjs", "start.mjs", "store.mjs"}
+                                         "engine.cjs", "start.mjs", "store.mjs", "transfer.js"}
             z.extractall(folder)
         # Use a dedicated data directory, random port, no user credentials or existing vault.
         script = """import {station} from './start.mjs';

@@ -8,13 +8,14 @@ import { join } from "node:path";
 const demo = fileURLToPath(new URL(".", import.meta.url));
 const output = join(demo, "public");
 mkdirSync(join(output, "reports"), { recursive: true });
+mkdirSync(join(output, "mini"), {recursive:true});
 mkdirSync(join(output, "me"), {recursive:true});
 // A first visit to /me/ may still be controlled by the old clinic worker.
 // Give incompatible shared scripts their own URLs in the personal app.
 const personalScripts = new Map([["me/vault.js","vault.js"],["me/offline.js","offline.js"]]);
 const files = [
   ...personalScripts.keys(),
-  "ui.js", "history.js", "me/index.html", "me/manifest.webmanifest", "me/personal.js", "me/personal.css",
+  "mini/transfer.js", "ui.js", "history.js", "me/index.html", "me/manifest.webmanifest", "me/personal.js", "me/personal.css",
   "index.html", "demo.css", "demo.js", "reading.css", "reading.js", "reading-vi.mp3", "cells.webp", "piper-vi.mp3", "player.js",
   "_chiso.js", "pipeline.js", "giong_doc.js", "hoi_dap.js", "offline.js",
   "compare.js", "models.js", "records.js", "clinic.js", "records.css", "vault.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
@@ -68,7 +69,7 @@ const engine = ["_chiso.js","pipeline.js","labs.js","clinic.js"].map(name =>
   readFileSync(join(demo,name),"utf8")).join("\n") + "\nmodule.exports = {Clinic,Lab};\n";
 writeFileSync(join(mini,"engine.cjs"),engine);
 const entries = {"QUYEN-RIENG-TU.md":readFileSync(join(demo,"PRIVACY.md"))};
-for (const file of ["README.md","index.html","app.js","app.css","start.mjs","store.mjs","engine.cjs"]) {
+for (const file of ["README.md","index.html","app.js","app.css","transfer.js","start.mjs","store.mjs","engine.cjs"]) {
   entries[file] = readFileSync(join(mini,file));
 }
 const station = zipSync(entries,{level:9,mtime:new Date(2026,0,1)});
@@ -76,4 +77,4 @@ writeFileSync(join(output,"HealthInfo-Mini.zip"),station);
 hash.update(station);
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v4.5 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v4.6 · ${version} · ${files.length} assets`);

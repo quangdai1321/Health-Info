@@ -1,18 +1,5 @@
 "use strict";
 
-// Shared browser primitives. Vaults and exported files bind different contexts.
-const VaultCodec = (() => {
-  const utf8 = new TextEncoder();
-  const params = {name:"PBKDF2", hash:"SHA-256", iterations:600000};
-  const random = size => crypto.getRandomValues(new Uint8Array(size));
-  async function derive(password, salt) {
-    const material = await crypto.subtle.importKey("raw",utf8.encode(password),"PBKDF2",false,["deriveKey"]);
-    return crypto.subtle.deriveKey({...params,salt},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-  }
-
-  return {random,utf8,derive};
-})();
-
 // Keep the original schema, slot and authenticated context for existing clinic vaults.
 function createVault(schema, slot, validate = Array.isArray) {
   const {random,utf8,derive} = VaultCodec;

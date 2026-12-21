@@ -58,7 +58,7 @@
   }
   const switcher = document.querySelector(".account-switch");
   $("userId").oninput = () => {
-    $("staffHint").hidden = !/^(QTV|(?:NV|BS)-\d+)$/i.test($("userId").value.trim());
+    $("staffHint").hidden = !/^(QTV|(?:NV|BS|BN)-\d+)$/i.test($("userId").value.trim());
   };
   function showLogin() {
     const clinic = location.hash === "#clinic";
@@ -81,7 +81,7 @@
       if (on) $(id).setAttribute("aria-current","page");
       else $(id).removeAttribute("aria-current");
     }
-    document.title = (clinic ? "Đăng nhập phòng khám" : "Sức khỏe của tôi")+" · HealthInfo V4.5";
+    document.title = (clinic ? "Đăng nhập phòng khám" : "Sức khỏe của tôi")+" · HealthInfo V4.6";
     window.scrollTo(0,0);
   }
   window.addEventListener("hashchange",showLogin);
@@ -279,10 +279,10 @@
   };
   $("receive").onclick = () => {
     modal("Nhận phiếu từ phòng khám",`
-      <p>Trong Hồ sơ, chọn đúng hồ sơ rồi chọn Xuất cho cá nhân. Chỉ nhận tệp từ nguồn bạn tin cậy. Bản thử không xác thực người ký.</p>
+      <p>Nhận tệp .hix từ mục Hồ sơ hoặc từ tài khoản BN tại trạm Mini. Chỉ mở tệp từ nguồn bạn tin cậy. Bản thử không xác thực người ký.</p>
       <button type="button" id="chooseFile">${fileInput.files.length ? "Đã chọn tệp · Chọn lại" : "Chọn tệp kết quả (.hix)"}</button>
-      <label>Mã hồ sơ trên phiếu<input id="reportCode" required maxlength="24" placeholder="Ví dụ MAU-001"></label>
-      <label>Mật khẩu tệp<input type="password" required id="reportKey" maxlength="64"></label>
+      <label>Mã hồ sơ hoặc mã BN của trạm<input id="reportCode" required maxlength="24" placeholder="Ví dụ BN-003 hoặc MAU-001"></label>
+      <label>Mật khẩu tệp .hix do bên xuất cung cấp<input type="password" required id="reportKey" maxlength="64"></label>
       <button class="primary">Kiểm tra tệp</button>`,async active => {
       const report = await H.unpack("report",$("reportCode").value,$("reportKey").value.trim(),$("reportFile").files[0]);
       if (active !== session) return;

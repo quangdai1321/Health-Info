@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {clinic, Failure} from "./store.mjs";
 import engine from "./engine.cjs";
 
-const assets = new Map([["/","text/html"],["/app.js","text/javascript"],["/app.css","text/css"]]
+const assets = new Map([["/","text/html"],["/app.js","text/javascript"],["/app.css","text/css"],["/transfer.js","text/javascript"]]
   .map(([path,type]) => [path,{type,content:readFileSync(new URL(path === "/" ? "./index.html" : "."+path,import.meta.url))}]));
 const headers = {
   "Cache-Control":"no-store",
@@ -71,7 +71,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exitCode = 1;
   });
   server.listen(8174,"127.0.0.1",() => {
-    console.log("HealthInfo Mini 4.5 · Chỉ dùng dữ liệu giả lập. Mở http://127.0.0.1:8174/");
+    console.log("HealthInfo Mini 4.6 · Chỉ dùng dữ liệu giả lập. Mở http://127.0.0.1:8174/");
     if (bootstrap()) console.log("Mã tạo kho một lần · Giữ riêng tư · "+bootstrap());
     else console.log("Đăng nhập QTV để mở kho.");
     console.log("Nhấn Ctrl+C để dừng và khóa kho.");

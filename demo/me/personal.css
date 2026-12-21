@@ -186,3 +186,12 @@ footer a:hover{color:var(--deep)}
  .station p{margin:10px 0}
  .address{margin-bottom:10px}
 }
+.bn-link{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--wash);padding:12px 15px;border-radius:12px;margin-bottom:20px}
+.bn-link,.station p a{font-weight:600;font-size:14px;color:var(--deep)}
+.bn-link{text-decoration:none}
+.bn-link:hover{border-color:var(--blue)}
+.bn-link small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.bn-link svg:last-child{margin-left:auto;transform:rotate(-90deg)}
+.role-list>div:first-child b{background:var(--mint);color:var(--ok)}
+.role-list>div:nth-child(2) b{background:var(--wash);color:var(--deep)}
+@media(max-width:490px){.bn-link{padding:9px;gap:9px;margin-bottom:12px}.bn-link small{font-size:12px}}

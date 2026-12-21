@@ -1,6 +1,6 @@
 // This module is only loaded by the loopback service. Nothing in it runs on Vercel.
 import {DatabaseSync} from "node:sqlite";
-import {randomBytes, scryptSync, createCipheriv, createDecipheriv, timingSafeEqual,
+import {randomUUID, randomBytes, scryptSync, createCipheriv, createDecipheriv, timingSafeEqual,
   createHash} from "node:crypto";
 
 const rand = n => randomBytes(n).toString("base64url");
@@ -42,7 +42,7 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
   let revision = meta?.rev ?? 0, salt = meta?.salt ?? randomBytes(16);
   let bootstrap = revision ? "" : rand(18);
   let key, data, session, lastActive = 0;
-  let failures = [];
+  const failures = [], pairingFailures = [];
   const now = () => new Date(clock()).toISOString();
   const stage = () => !revision ? "setup" : key ? "ready" : "locked";
   function seal() {
@@ -80,9 +80,9 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     }
     if (key && clock() - lastActive >= 1800000) seal();
   }
-  function limitAttempts() {
-    failures = failures.filter(at => clock()-at < 60000);
-    check(failures.length < 5,"Tạm dừng xác thực. Thử lại sau một phút.",429);
+  function limitAttempts(attempts = failures) {
+    while (attempts.length && clock()-attempts[0] >= 60000) attempts.shift();
+    check(attempts.length < 5,"Tạm dừng xác thực. Thử lại sau một phút.",429);
   }
   function newPassword(password) {
     check(typeof password === "string" && password.length <= 128 && password.trim().length >= 15,
@@ -180,7 +180,8 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       freshKey.fill(0);
     }
   }
-  const summary = ({id,owner,reviewer,at,status,version}) => ({id,owner,reviewer,at,status,version});
+  const summary = ({id,owner,reviewer,at,status,version,patientId,date}) =>
+    ({id,owner,reviewer,at,status,version,patientId,date});
   function rows(body) {
     check(body.confirmed === true,"Hãy đối chiếu từng dòng với phiếu giả lập.");
     const {text} = body;
@@ -191,9 +192,89 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     check(!parsed.errors.length,parsed.errors[0]);
     check(parsed.items.length > 0 && parsed.items.length <= 200,"Nhập từ 1 đến 200 chỉ số.");
     // Store only parsed values, never the original clipboard or free text.
-    return parsed.items.map(({code,ten,goc,ref,chieu}) =>
-      ({code,name:ten,value:goc,range:ref?.text || "",result:Lab.status[chieu]}));
+    return parsed.items.map(({code,ten,goc,ref,chieu,gt,dv,qual,thap,cao}) => ({
+      code,name:ten,value:goc,range:ref?.text || "",result:Lab.status[chieu],
+      measure:{code,name:ten,gt,dv,qual:qual ?? "",low:thap ?? null,high:cao ?? null,ref:ref?.text || "",state:chieu}
+    }));
   }
+
+  function sampleDate(input, fallback) {
+    const date = input ?? fallback;
+    check(typeof date === "string" && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0,10) === date && date <= Clinic.today(),
+      "Chọn ngày xét nghiệm hợp lệ, không sau hôm nay.");
+    return date;
+  }
+
+  // A patient authorizes one attachment. No patient directory or invitation
+  // secrets are returned to intake. Consume the grant in the same write as the case.
+  function attach(next,c,body) {
+    check(body.verifiedPatient === true,"Cần xác nhận đã đối chiếu người nhận.");
+    limitAttempts(pairingFailures);
+    const account = next.users.find(u => u.id === body.patientId && u.role === "patient" && u.enabled && u.hash);
+    const grant = account?.grant;
+    if (!grant || grant.until <= clock() || typeof body.pairCode !== "string" ||
+        !timingSafeEqual(digest(body.pairCode),Buffer.from(grant.hash,"hex"))) {
+      pairingFailures.push(clock());
+      throw new Failure(400,"Kiểm tra tài khoản BN và mã nhận phiếu. Mỗi mã chỉ dùng một lần trong 10 phút.");
+    }
+    delete account.grant;
+    c.patientId = account.id;
+    c.patientRef = randomUUID();
+    c.consent.linkedAt = now();
+  }
+
+  // Pre-4.6 cases have only display strings. Reject a conversion if the original
+  // codes, units, readings or reference snapshot cannot be preserved verbatim.
+  function restoreMeasures(c) {
+    if (c.items.every(k => k.measure)) return;
+    const lines = c.items.map(k => k.code+" "+k.value+(k.range ? " ["+k.range+"]" : ""));
+    const restored = rows({confirmed:true,text:lines.join("\n")});
+    check(restored.length === c.items.length && restored.every((k,i) =>
+      ["code","value","range","result"].every(field => k[field] === c.items[i][field])),
+      "Không thể liên kết phiếu cũ mà vẫn giữ đúng dữ liệu. Hãy đối chiếu lại phiếu gốc.");
+    c.items = restored;
+  }
+  function patientAction(next,user,body,log) {
+    const account = next.users.find(u => u.id === user.id);
+    const visible = next.cases.filter(c => c.patientId === user.id && c.status === "approved" &&
+      c.patientRef && c.decision?.at && !c.consent.withdrawnAt);
+    const history = visible.map(c => ({id:c.patientRef,date:c.date,items:c.items.map(k => k.measure)}))
+      .sort((a,b) => b.date.localeCompare(a.date));
+    if (body.action === "home") {
+      log("home");
+      return {history,grantUntil:account.grant?.until > clock() ? account.grant.until : null};
+    }
+    if (body.action === "view") {
+      const c = visible.find(v => v.patientRef === body.ref);
+      permit(c);
+      log("view",c.id);
+      return {id:c.patientRef,date:c.date,items:c.items.map(({code,name,value,range,result}) =>
+        ({code,name,value,range,result}))};
+    }
+    if (body.action === "pair") {
+      check(body.confirmed === true,"Xác nhận cấp mã nhận một phiếu.");
+      const code = randomBytes(8).toString("hex").toUpperCase();
+      account.grant = {hash:digest(code).toString("hex"),until:clock()+600000};
+      log("pair");
+      return {code,until:account.grant.until};
+    }
+    if (body.action === "cancelPair") {
+      delete account.grant;
+      log("cancelPair");
+      return {};
+    }
+    if (body.action === "exportHistory") {
+      check(body.confirmed === true,"Cần xác nhận tải lịch sử.");
+      log("exportHistory");
+      return {link:account.link,at:clock(),visits:history.map(v => ({
+        id:v.id,date:v.date,items:v.items.map(({code,gt,dv,qual,low,high,ref,state}) =>
+          ({code,gt,dv,qual,low,high,ref,state}))
+      }))};
+    }
+    permit(false);
+  }
+
   function command(next,user,body) {
     const {id,role} = user;
     const {action,ref} = body;
@@ -204,6 +285,7 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       log(action);
       return {};
     }
+    if (role === "patient") return patientAction(next,user,body,log);
     if (action === "updateProfile") {
       permit(admin && id === "QTV");
       const account = next.users.find(u => u.id === id);
@@ -237,9 +319,15 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       permit(admin);
       let staff;
       if (action === "invite") {
-        check(["intake","review"].includes(body.role));
-        const prefix = body.role === "review" ? "BS" : "NV";
+        check(["intake","review","patient"].includes(body.role));
+        if (body.role === "patient") check(body.verified === true,"QTV cần xác nhận đã đối chiếu người nhận giả lập.");
+        const prefix = {intake:"NV",review:"BS",patient:"BN"}[body.role];
         staff = {id:prefix+"-"+String(next.users.length).padStart(3,"0"),role:body.role,enabled:true};
+        if (staff.role === "patient") {
+          staff.link = randomUUID();
+          staff.verifiedAt = now();
+          log("verified",staff.id);
+        }
         next.users.push(staff);
       } else {
         staff = next.users.find(u => u.id === ref && u.role !== "admin");
@@ -248,6 +336,7 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       if (action === "toggle") {
         check(typeof body.enabled === "boolean" && staff.enabled !== body.enabled);
         staff.enabled = body.enabled;
+        delete staff.grant;
         delete staff.invite;
         delete staff.until;
         log(staff.enabled ? "enable" : "disable",staff.id);
@@ -269,6 +358,11 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
       const c = {id:"XN-"+randomBytes(8).toString("hex").toUpperCase(),owner:id,
         reviewer:body.reviewer,at:now(),status:"pending",version:1,items:rows(body),
         consent:{by:id,at:now(),purpose:"review-v1"}};
+      c.date = sampleDate(body.date,Clinic.today());
+      if (body.patientId || body.pairCode || body.verifiedPatient) {
+        attach(next,c,body);
+        log("link",c.id);
+      }
       next.cases.unshift(c);
       log("consent",c.id);
       log("create",c.id);
@@ -282,12 +376,31 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
     }
     check(c.version === body.version,"Phiếu đã thay đổi. Tải lại trước khi tiếp tục.",409);
     switch (action) {
+      case "link":
+        permit(intake && !c.patientId);
+        restoreMeasures(c);
+        c.date = sampleDate(body.date,c.date || c.at.slice(0,10));
+        attach(next,c,body);
+        if (c.status === "approved") {
+          c.status = "pending";
+          delete c.decision;
+        }
+        break;
+      case "unlink":
+        permit(intake && c.patientId);
+        check(body.confirmed === true,"Xác nhận ngắt liên kết.");
+        delete c.patientId;
+        delete c.patientRef;
+        delete c.consent.linkedAt;
+        break;
       case "withdraw":
         permit(intake);
         check(body.confirmed === true,"Cần xác nhận rút lại sự đồng ý mô phỏng.");
         c.status = "withdrawn";
         c.consent.withdrawnAt = now();
         // Synthetic workflow only. Discard the measurement payload on withdrawal.
+        delete c.patientId;
+        delete c.patientRef;
         delete c.items;
         delete c.decision;
         delete c.reason;
@@ -304,6 +417,11 @@ export function clinic(file, {Lab, Clinic}, clock = Date.now) {
         permit(!intake && c.status === "pending");
         if (action === "approve") {
           check(body.confirmed === true,"Hãy xác nhận đối chiếu phiếu.");
+          if (c.patientId) {
+            check(body.recipient === c.patientId,"Nhập lại đúng mã BN để xác nhận người nhận.");
+            check(next.users.some(u => u.id === c.patientId && u.role === "patient" && u.enabled && u.hash),
+              "Tài khoản nhận đã khóa. Hãy trả lại phiếu để kiểm tra.");
+          }
           c.status = "approved";
         } else {
           check(["value","unit","range"].includes(body.reason),"Chọn mục cần kiểm tra lại.");

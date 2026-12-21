@@ -42,6 +42,12 @@ def check_personal(browser, url, folder):
     page.click("#loginLink")
     page.wait_for_selector("#access")
     assert page.get_attribute("#personalTab", "aria-current") == "page"
+    page.click("#patientEntry")
+    page.wait_for_selector("#clinicAccess")
+    assert "Bệnh nhân" in page.inner_text("#clinicAccess")
+    page.click("#personalTab")
+    page.fill("#userId", "BN-003")
+    assert page.is_visible("#staffHint")
     page.fill("#userId", "NV-001")
     page.fill("#userPass", "synthetic-input")
     page.click("#staffHint a")

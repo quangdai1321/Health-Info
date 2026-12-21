@@ -3,8 +3,8 @@
 // Personal files never include a directory, login, reviewer, draft, note or AI text.
 // Unsealing a file proves possession of its secret, not a clinical signature.
 const PersonalHistory = (() => {
-  const {random,utf8,derive} = VaultCodec;
-  const limit = 8 * 1024 * 1024;
+  const {utf8} = VaultCodec;
+  const {limit,fileKey,download} = TransferFile;
   const uuid = x => typeof x === "string" && /^[a-f0-9-]{32,36}$/i.test(x);
   const short = x => typeof x === "string" && x.length <= 80;
   const date = x => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) &&
@@ -40,37 +40,14 @@ const PersonalHistory = (() => {
     link:profile.personalLink, at:Date.now(),
     visits:profile.visits.filter(Clinic.printable).map(visit)
   });
-  const fileKey = () => Array.from(random(20),b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-  const context = (kind,code) => utf8.encode("HealthInfo/1/"+kind+"/"+Clinic.cleanId(code));
-
   async function pack(kind,code,password,data) {
     if (!(kind === "report" ? validReport(data) : valid(data))) throw new Error("Kiểm tra lại lịch sử trước khi xuất.");
-    const bytes = utf8.encode(JSON.stringify(data));
-    if (bytes.length > limit - 128) throw new Error("Tệp quá lớn.");
-    const salt = random(16), iv = random(12);
-    const key = await derive(password,salt);
-    const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:context(kind,code)},key,bytes);
-    return new Blob([salt,iv,cipher],{type:"application/octet-stream"});
+    return TransferFile.pack(kind,Clinic.cleanId(code),password,data);
   }
   async function unpack(kind,code,password,file) {
-    if (!file || file.size > limit || file.size < 45) throw new Error("Chọn đúng tệp HealthInfo, tối đa 8 MB.");
-    try {
-      const data = new Uint8Array(await file.arrayBuffer());
-      const key = await derive(password,data.subarray(0,16));
-      const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:data.subarray(16,28),
-        additionalData:context(kind,code)},key,data.subarray(28));
-      const result = JSON.parse(new TextDecoder().decode(plain));
-      if (!(kind === "report" ? validReport(result) : valid(result))) throw new Error();
-      return result;
-    } catch { throw new Error("Chưa mở được tệp. Kiểm tra loại tệp, mã và mật khẩu."); }
-  }
-  function download(blob,filename) {
-    const a = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url),15000);
+    const data = await TransferFile.unpack(kind,Clinic.cleanId(code),password,file);
+    if (!(kind === "report" ? validReport(data) : valid(data))) throw new Error("Nội dung tệp không hợp lệ.");
+    return data;
   }
   async function account(name) {
     if (!crypto.subtle) throw new Error("Mở bằng HTTPS hoặc localhost để dùng tài khoản cá nhân.");
