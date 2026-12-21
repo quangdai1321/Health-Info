@@ -1,4 +1,4 @@
-# HealthInfo Demo V4.2 — Phiếu xét nghiệm đa nhóm
+# HealthInfo Demo V4.3 — Phiếu xét nghiệm đa nhóm
 
 Chỉ dùng dữ liệu giả lập. Đọc [phạm vi bảo vệ dữ liệu và lưu ý khi triển khai](PRIVACY.md).
 Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ hết phiên sau 5 phút không hoạt động.
@@ -9,7 +9,8 @@ Bảng **Tổng quan chỉ số** phân loại ngay trong trình duyệt khi s�
 Chọn **Ngoài khoảng** để lọc và mở từng dòng để xem giá trị gốc, khoảng tham chiếu và giải thích.
 Bấm **Giải thích theo luật** để xem thẻ từng chỉ số công thức máu, ưu tiên nhóm Khám sớm rồi đến Theo dõi.
 Mỗi thẻ có ý nghĩa, kết quả và khoảng tham chiếu cùng đơn vị. Khi quy đổi, dòng **Đã nhập** giữ số đo ban đầu.
-Bộ lọc ở phần giải thích chỉ thay đổi các thẻ đang xem. Giọng đọc và hồ sơ vẫn dùng đầy đủ các chỉ số đã nhận diện.
+Khi có cả hai nhóm, ứng dụng mở trước các chỉ số ngoài khoảng. Bấm **Xem thêm** hoặc **Tất cả** để mở phần còn lại. Dải xanh giữa thang đo là khoảng tham chiếu. Điểm nằm ngoài thang hiển thị được giữ ở mép. Xem con số và **Xem chi tiết** để đối chiếu.
+Chọn **Aa** để tăng cỡ chữ. Cuối phần giải thích có **Quay lại phiếu**, **In nháp** và **Lưu vào hồ sơ**. In và lưu vẫn dùng toàn bộ phiếu như ở bảng tổng quan.
 Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
 
 ## Phòng khám mini trên một máy
@@ -193,8 +194,7 @@ hệ thống chưa xử lý ảnh chụp, và phần thực nghiệm chạy trê
 ## Nghe tóm tắt bằng Piper
 
 Bấm **Nghe tóm tắt** ngay dưới bảng đếm chỉ số trên Vercel hoặc localhost. Không cần chạy
-Ollama hay cài giọng Việt. V4 lưu sẵn `piper-vi.mp3` cho CBC và `lab-vi.mp3` cho các nhóm mở rộng
-(khoảng 668 kB cho hai tệp). Chỉ giải mã gói được yêu cầu khi bấm nghe. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
+Ollama hay cài giọng Việt. Bản web lưu sẵn `piper-vi.mp3` cho CBC, `lab-vi.mp3` cho các nhóm mở rộng và `reading-vi.mp3` cho phần đọc từng thẻ (khoảng 1,06 MB cho cả ba tệp). Chỉ giải mã gói được yêu cầu khi bấm nghe. Các lần nghe trong cùng trang dùng lại âm thanh đã giải mã.
 Khi mở thẳng bằng `file://`, trình duyệt có thể cấm tải tệp. Hãy dùng máy chủ localhost ở trên.
 
 Trình phát ghép tên các chỉ số theo nhóm cao, thấp và tóm tắt nhóm trong khoảng.
@@ -210,10 +210,12 @@ chuẩn hóa âm lượng, nối và nén MP3 mono. `clipMap` trong `player.js` 
 ở 22.050 Hz. Khi tạo lại tệp, cập nhật cả bảng vị trí, nghe kiểm tra từng câu và đổi tên tệp
 để tránh trình duyệt dùng lại bản cũ. Không cần đóng gói trọng số ONNX vào trang web.
 
-## Đọc lời giải thích và câu trả lời
+## Nghe từng thẻ công thức máu
 
 Vào **Cài đặt → Giọng đọc** để nghe thử trước. Tốc độ từ 0,8× đến 1,5×.
-Sau khi chạy hệ thống 4 tầng, bấm **Đọc lời giải thích** để nghe toàn văn.
+Chọn **Nghe từng thẻ** ở đầu phần giải thích để mở tất cả các thẻ và nghe theo thứ tự hiển thị. Piper đọc tên, ý nghĩa theo bộ luật và hướng so với khoảng tham chiếu, không đọc số đo hoặc câu trả lời của AI. Tệp dùng chung cho mọi phiếu. Bảng `readingMap` trong `reading.js` ánh xạ 22 lời giải thích và 3 hướng so sánh theo mẫu PCM. Hai câu có từ “virus” dùng cách phát âm “vi rút”.
+Để nghe toàn văn kèm số đo, chọn **Cài đặt → Giọng đọc → Nội dung đọc → Giọng trên thiết bị** nếu có giọng Việt cục bộ.
+Thẻ đang đọc được đánh dấu theo âm thanh. Cuộn tay tắt tự cuộn. Nhấn **Cuộn theo giọng** để tiếp tục. Có thể tạm dừng, tiếp tục, dừng hẳn hoặc lọc để dừng nghe. Ẩn thẻ trình duyệt cũng dừng phát. Nếu thiết bị yêu cầu giảm chuyển động, nội dung chuyển vị trí ngay.
 
 - Chỉ dùng giọng Việt được [trình duyệt báo là cục bộ](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService).
   Khi không có giọng cục bộ, vẫn có thể nghe tóm tắt bằng Piper.
@@ -281,6 +283,7 @@ Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả l�
 | `clinic.js`, `records.js`, `records.css`, `vault.js` | Hồ sơ, diễn biến, quy trình duyệt và kho mã hóa |
 | `compare.js`, `models.js` | So sánh phiếu, in và đo nhiều mô hình |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
+| `reading.js`, `reading.css`, `reading-vi.mp3` | Trình bày và đọc từng thẻ công thức máu |
 | `player.js`, `piper-vi.mp3` | Ghép tóm tắt bằng giọng nữ Piper |
 | `giong_doc.js` | Điều khiển âm thanh và đọc toàn văn |
 | `pipeline.js` | Bốn tầng, viết lại từ `src/classifier.py` và `src/prompt_builder.py` |

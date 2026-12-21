@@ -9,7 +9,7 @@ const demo = fileURLToPath(new URL(".", import.meta.url));
 const output = join(demo, "public");
 mkdirSync(join(output, "reports"), { recursive: true });
 const files = [
-  "index.html", "demo.css", "demo.js", "cells.webp", "piper-vi.mp3", "player.js",
+  "index.html", "demo.css", "demo.js", "reading.css", "reading.js", "reading-vi.mp3", "cells.webp", "piper-vi.mp3", "player.js",
   "_chiso.js", "pipeline.js", "giong_doc.js", "hoi_dap.js", "offline.js",
   "compare.js", "models.js", "records.js", "clinic.js", "records.css", "vault.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "privacy.js", "privacy.css", "lab-ui.js", "labs.js", "labs.css", "lab-vi.mp3", "export.js",
@@ -65,4 +65,4 @@ writeFileSync(join(output,"HealthInfo-Mini.zip"),station);
 hash.update(station);
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v4.2 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v4.3 · ${version} · ${files.length} assets`);

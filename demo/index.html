@@ -8,13 +8,14 @@
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo V4.2 · Phiếu xét nghiệm</title>
+  <title>HealthInfo V4.3 · Phiếu xét nghiệm</title>
   <meta name="description" content="Tra cứu 200 chỉ số, đối chiếu phiếu theo nhóm và xem lịch sử xét nghiệm tại máy.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
   <link rel="stylesheet" href="records.css">
   <link rel="stylesheet" href="labs.css">
   <link rel="stylesheet" href="privacy.css">
+  <link rel="stylesheet" href="reading.css">
   <script src="privacy.js"></script>
 </head>
 <body spellcheck="false" translate="no">
@@ -86,7 +87,7 @@
 <main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.2</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.3</div>
     <h1>Đọc phiếu xét&nbsp;nghiệm</h1>
     <p>200 chỉ số · 18 nhóm xét nghiệm · Đọc tóm tắt bằng tiếng Việt</p>
   </section>
@@ -94,7 +95,7 @@
   <div class="workspace">
     <section class="card form">
       <div class="row heading">
-        <h2><i data-icon="file"></i><label for="phieu">Phiếu xét nghiệm</label></h2>
+        <h2 id="formHeading" tabindex="-1"><i data-icon="file"></i><label for="phieu">Phiếu xét nghiệm</label></h2>
         <button id="btVd" title="Đổi sang phiếu mẫu tiếp theo"><i data-icon="shuffle"></i>Đổi mẫu</button>
       </div>
       <a class="jump" href="#summary">Xem bảng chỉ số <i data-icon="down"></i></a>
@@ -206,11 +207,27 @@
       <div class="kq" id="raw" role="status"></div>
     </section>
     <section class="card result" id="systemPanel" aria-labelledby="resultTitle" hidden>
-      <div class="row result-head">
-        <div>
-          <h2><i data-icon="layers"></i><span id="resultTitle">Hệ thống 4 tầng</span></h2>
-          <p id="resultSummary" role="status"></p>
+      <div id="readingBar">
+        <div class="row result-head">
+          <h2 id="readingTitle" tabindex="-1"><i data-icon="layers"></i><span id="resultTitle">Hệ thống 4 tầng</span></h2>
+          <div id="hangDoc" hidden>
+            <button id="largeText" aria-pressed="false" aria-label="Chữ lớn" title="Chữ lớn"><b aria-hidden="true">Aa</b><span>Chữ lớn</span></button>
+            <button id="openVoices" title="Cài đặt giọng đọc" aria-label="Cài đặt giọng đọc"><i data-icon="adjust"></i></button>
+            <button id="btDoc" class="primary"><i data-icon="sound"></i>Nghe từng thẻ</button>
+            <button id="btDung" hidden aria-label="Dừng đọc" title="Dừng đọc"><i data-icon="stop"></i></button>
+          </div>
         </div>
+        <div class="row reading-meta">
+          <div id="resultLevels" aria-label="Tổng quan toàn phiếu"></div>
+          <div id="readingState" hidden>
+            <span id="ttDoc" role="status"></span>
+            <button id="followVoice" aria-pressed="true" hidden>Tự cuộn</button>
+          </div>
+        </div>
+        <div id="readingProgress" aria-hidden="true" hidden><span></span></div>
+      </div>
+      <div class="row result-tools">
+        <p id="resultSummary" role="status"></p>
         <div id="resultFilter" class="segmented" role="group" aria-label="Lọc lời giải thích" hidden>
           <button data-result="all" aria-pressed="true">Tất cả <span></span></button>
           <button data-result="outside" aria-pressed="false">Ngoài khoảng <span></span></button>
@@ -221,12 +238,12 @@
       <div class="kq" id="he"></div>
       <p id="localResultNote" hidden><i data-icon="shield"></i>Giải thích tại máy, không dùng AI. Chỉ dùng để nghiên cứu.</p>
       <div id="baocao"></div>
-      <div class="hangnut" id="hangDoc" hidden>
-        <button class="primary" id="btDoc"><i data-icon="sound"></i>Đọc lời giải thích</button>
-        <button id="btDung">Dừng đọc</button>
-        <button id="openVoices"><i data-icon="adjust"></i>Chọn giọng</button>
-        <span id="readMode" class="tt"></span>
-        <span class="tt" id="ttDoc" role="status"></span>
+      <div class="row result-actions" id="resultActions" hidden>
+        <button id="backToPanel" class="quiet"><i data-icon="cao"></i>Quay lại phiếu</button>
+        <div class="inline">
+          <button id="printResult"><i data-icon="print"></i>In nháp</button>
+          <button id="saveResult" class="primary"><i data-icon="folder"></i>Lưu vào hồ sơ</button>
+        </div>
       </div>
       <div id="khungHoi" hidden>
         <h3>Hỏi thêm về kết quả</h3>
@@ -249,7 +266,7 @@
 <main id="records" class="wrap" hidden>
   <div class="row rec-title">
     <div>
-      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.2</div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.3</div>
       <h1>Hồ sơ xét nghiệm</h1>
       <p id="storageLabel"></p>
     </div>
@@ -394,8 +411,13 @@
             <option value="1" selected>1×</option><option value="1.1">1,1×</option>
             <option value="1.2">1,2×</option><option value="1.35">1,35×</option><option value="1.5">1,5×</option></select>
     </div>
-    <h3>Lời giải thích và hỏi đáp</h3>
-    <p>Chọn giọng đọc văn bản sau khi chạy hệ thống 4 tầng.</p>
+    <h3>Nghe từng thẻ</h3>
+    <p>Piper đọc tên, ý nghĩa và vị trí so với khoảng tham chiếu. Chọn giọng trên thiết bị để nghe toàn văn kèm số đo.</p>
+    <label for="readerMode">Nội dung đọc</label>
+    <select id="readerMode">
+      <option value="piper">Piper · Tóm tắt từng thẻ</option>
+      <option value="full" disabled>Giọng trên thiết bị · Toàn văn</option>
+    </select>
     <div class="caidat">
       <div id="deviceVoice"><label for="localVoice">Giọng tiếng Việt</label>
         <select id="localVoice"></select>
@@ -467,6 +489,7 @@
 <script src="labs.js"></script>
 <script src="export.js"></script>
 <script src="lab-ui.js"></script>
+<script src="reading.js"></script>
 <script src="demo.js"></script>
 <script src="records.js"></script>
 <script src="offline.js"></script>

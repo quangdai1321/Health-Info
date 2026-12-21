@@ -1,4 +1,4 @@
-# Quyền riêng tư của HealthInfo V4.2
+# Quyền riêng tư của HealthInfo V4.3
 
 Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
 
@@ -20,7 +20,7 @@ Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nh�
 | Kho có mật khẩu | Mã hồ sơ, ngày, số đo, nguồn tham chiếu, lời giải thích và lịch sử duyệt được mã hóa trong IndexedDB. Nguồn tham chiếu có thể chứa mã cơ sở, tuổi, giới. Không có sao lưu tự động. | Dùng mật khẩu riêng. Ẩn thẻ khóa kho đang mở và xóa phiếu đang soạn. Chọn bánh răng của hồ sơ để xóa toàn bộ lịch sử của mã đó. Kết thúc phiên không xóa dữ liệu đã lưu. |
 | In hoặc tải FHIR | Có bước xác nhận. Bản xuất lược mã hồ sơ, ngày xét nghiệm, ghi chú và người duyệt. Kết quả vẫn có thể nhạy cảm. | Bảo vệ cả tệp, máy in, hàng đợi, bản sao lưu và thư mục tải xuống. Xóa kho không xóa các bản sao. |
 
-Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi mã độc trên máy. Mật khẩu bị mất không thể phục hồi. Không cam kết xóa vật lý khỏi bộ nhớ, bản sao lưu thiết bị hay dữ liệu đã được các phiên bản trước gửi đi. Nếu từng nhập khóa API trên thiết bị dùng chung, hãy thu hồi khóa tại nhà cung cấp. Đóng các thẻ cũ và kiểm tra nhãn **V4.2** trước khi thử.
+Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi mã độc trên máy. Mật khẩu bị mất không thể phục hồi. Không cam kết xóa vật lý khỏi bộ nhớ, bản sao lưu thiết bị hay dữ liệu đã được các phiên bản trước gửi đi. Nếu từng nhập khóa API trên thiết bị dùng chung, hãy thu hồi khóa tại nhà cung cấp. Đóng các thẻ cũ và kiểm tra nhãn **V4.3** trước khi thử.
 
 ## Dữ liệu trên trạm Mini
 

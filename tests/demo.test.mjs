@@ -66,8 +66,8 @@ test("Chuẩn hóa mã từ mô hình trước khi ghép lời giải thích v�
 
 function voiceEngine() {
   return runInNewContext(
-    [demo("_chiso.js"), demo("pipeline.js"), demo("giong_doc.js"), demo("player.js"),
-      "({ summaryClips, clipMap, joinClips, CHI_SO, tang1, tang2, giongViet })"].join("\n"),
+    [demo("_chiso.js"), demo("pipeline.js"), demo("giong_doc.js"), demo("player.js"), demo("reading.js"),
+      "({ summaryClips, clipMap, joinClips, CHI_SO, tang1, tang2, giongViet, readingMap })"].join("\n"),
     { Blob, window: {speechSynthesis: {getVoices: () => [
       { name: "remote", lang: "vi-VN", localService: false },
       { name: "local", lang: "vi_VN", localService: true },
@@ -104,6 +104,22 @@ test("Gói âm thanh có phân đoạn liên tục và ghép đúng độ dài W
   assert.equal(wav.size, 44 + size * 2);
   assert.equal(duration, size / 22050);
   assert.ok(readFileSync(new URL("../demo/piper-vi.mp3", import.meta.url)).length < 500000);
+});
+
+test("Đủ 22 lời giải thích Piper, ba hướng so sánh và các đoạn liên tiếp", () => {
+  const { CHI_SO, readingMap } = voiceEngine();
+  assert.equal(Object.keys(readingMap).length,CHI_SO.length + 3);
+  for (const k of CHI_SO) {
+    assert.equal(readingMap[k.code][2].toLowerCase(), k.congdung.toLowerCase() + ".");
+  }
+  for (const direction of ["cao","thap","trong_khoang"]) assert.ok(readingMap[direction]);
+  let cursor = 0;
+  for (const [offset, samples] of Object.values(readingMap)) {
+    assert.equal(offset,cursor);
+    assert.ok(samples > 0);
+    cursor += samples;
+  }
+  assert.ok(readFileSync(new URL("../demo/reading-vi.mp3",import.meta.url)).length < 500000);
 });
 
 test("Loại giọng trực tuyến khỏi danh sách giọng đọc", () => {

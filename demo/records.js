@@ -474,7 +474,7 @@
       return;
     }
     const {v} = printPermit;
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4.2 · ĐÃ DUYỆT MÔ PHỎNG</b>
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.3 · ĐÃ DUYỆT MÔ PHỎNG</b>
       <h1>Phiếu xét nghiệm · Bản ${v.revision}</h1>
       <table><thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
       <tbody>${v.items.map(k => {

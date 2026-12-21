@@ -352,9 +352,7 @@ function resetResults() {
   ketQuaCuoi = null;
   lichSuHoi = [];
   ["rawPanel", "systemPanel", "hangDoc", "khungHoi"].forEach(id => { $(id).hidden = true; });
-  $("resultFilter").hidden = true;
-  $("resultFilter").onclick = null;
-  $("resultFilter").querySelectorAll("span").forEach(count => { count.textContent = ""; });
+  reading.clear();
   ["raw", "he", "resultSummary", "baocao", "tt", "tinNhan", "ttDoc", "ttHoi"].forEach(id => { $(id).textContent = ""; });
   $("cauHoi").selectedIndex = 0;
 }
@@ -443,69 +441,8 @@ $("btRaw").onclick = async () => {
 };
 
 // ---------------------------------------------------- chay he thong
-// Render the structured measurements directly. Keep the full narrative for
-// speech and saved visits, including the value as entered before conversion.
-function explanationCard(k, explanation) {
-  const value = Number(k.gt.toPrecision(12));
-  const original = k.goc !== String(value) && k.goc !== value + " " + k.dv;
-  const within = k.chieu === "trong_khoang";
-  const meaning = explanation || k.congdung[0].toUpperCase() + k.congdung.slice(1) + ".";
-  const glyph = levels.find(([level]) => level === k.muc)[2];
-  return `<article class="result-item ${k.muc}" data-group="${within ? "within" : "outside"}">
-    <div class="result-label">
-      <span class="result-level">${icon(glyph)}${shortName[k.muc]}</span>
-      <h3><strong>${thoat(displayCode(k.code))}</strong> ${thoat(k.ten)}</h3>
-    </div>
-    <p>${thoat(meaning)}</p>
-    <div class="result-reading">
-      <span class="result-value"><span><strong>${value}</strong> ${thoat(k.dv)}</span>
-        ${within ? "" : `<span class="result-direction">${icon(k.chieu)}${k.chieu === "cao" ? "Cao" : "Thấp"}</span>`}
-      </span>
-      <span>Tham chiếu <strong>${k.thap}–${k.cao} ${thoat(k.dv)}</strong></span>
-      ${original ? `<span>Đã nhập ${thoat(k.goc)}</span>` : ""}
-    </div>
-  </article>`;
-}
-
-function renderExplanations(items, ai = []) {
-  const high = items.filter(k => k.chieu === "cao").length;
-  const low = items.filter(k => k.chieu === "thap").length;
-  const outside = high + low;
-  const counts = {all:items.length, outside, within:items.length - outside};
-  const parts = [];
-  if (high) parts.push(high + " chỉ số cao hơn");
-  if (low) parts.push(low + (high ? " thấp hơn" : " chỉ số thấp hơn"));
-  const summary = (outside ? parts.join(", ") : items.length + " chỉ số trong") + " khoảng tham chiếu.";
-  $("resultSummary").textContent = summary;
-  $("resultFilter").hidden = !outside || !counts.within;
-  $("resultFilter").onclick = event => filterExplanations(event,summary);
-  for (const button of $("resultFilter").querySelectorAll("button")) {
-    button.setAttribute("aria-pressed",button.dataset.result === "all");
-    button.querySelector("span").textContent = counts[button.dataset.result];
-  }
-  // Stable ordering within each level keeps the original order of the form.
-  const cards = levels.slice().reverse().flatMap(([level]) => items.filter(k => k.muc === level))
-    .map(k => explanationCard(k,ai.find(item => item.code === k.code)?.explanation));
-  $("he").insertAdjacentHTML("beforeend",`<div class="result-cards">${cards.join("")}</div>`);
-}
-
-function filterExplanations(event,summary) {
-  const selected = event.target.closest("button[data-result]");
-  if (!selected) return;
-  const group = selected.dataset.result;
-  const count = selected.querySelector("span").textContent;
-  $("resultSummary").textContent = group === "all" ? summary :
-    `Đang xem ${count} chỉ số ${group === "within" ? "trong" : "ngoài"} khoảng tham chiếu.`;
-  for (const button of $("resultFilter").querySelectorAll("button")) {
-    button.setAttribute("aria-pressed",button === selected);
-  }
-  for (const card of $("he").querySelectorAll(".result-item")) {
-    card.hidden = group !== "all" && group !== card.dataset.group;
-  }
-}
-
 function showSystem(local) {
-  $("resultFilter").hidden = true;
+  reading.clear();
   $("resultSummary").textContent = local ? "" : "Đang gọi Ollama…";
   $("systemPanel").hidden = false;
   $("localResultNote").hidden = !local;
@@ -522,9 +459,8 @@ $("btLocal").onclick = () => {
   const skipped = tang1($("phieu").value).tuChoi.length;
   const note = skipped ? `<div class="canh">Đã bỏ qua ${skipped} dòng. Chỉ xem các chỉ số nhận diện được.</div>` : "";
   dat($("he"),note);
-  renderExplanations(parsed.ket);
-  $("hangDoc").hidden = !currentVoice();
-  $("systemPanel").scrollIntoView({block:"start"});
+  reading.render(parsed.ket);
+  reading.reveal();
 };
 $("btHe").onclick = async () => {
   if (localMode || !sampleText() || RecordVault.unlocked() || $("btHe").disabled) return;
@@ -549,22 +485,21 @@ $("btHe").onclick = async () => {
     if (r.dungBanMau && !r.coPhanHoi) {
       dat($("he"), '<div class="canh">Chưa nhận được phản hồi từ Ollama. Hệ thống đang dùng bản mẫu theo luật. Bạn có thể kiểm tra mô hình và địa chỉ trong Cài đặt.</div>');
     }
-    renderExplanations(r.kq.ket, r.dungBanMau ? [] : r.out.items);
+    reading.render(r.kq.ket, r.dungBanMau ? [] : r.out.items);
     const closingClass = r.kq.nhanPhieu === MUC.KS ? "loi" : r.kq.nhanPhieu === MUC.TD ? "canh" : "ok";
     $("he").insertAdjacentHTML("beforeend",`<div class="${closingClass}"><b>${thoat(r.out.closing)}</b></div>`);
     veBaoCao(r, nhatKy, TEN_MUC[r.kq.nhanPhieu]);
     ketQuaCuoi = { ...r, model: $("model").value };
-    $("hangDoc").hidden = false;
     $("ttDoc").textContent = "";
     lichSuHoi = [];
     dat($("tinNhan"), "");
     $("khungHoi").hidden = r.dungBanMau && !r.coPhanHoi;
     $("ttHoi").textContent = "";
-    $("systemPanel").scrollIntoView({block:"start"});
+    reading.reveal();
   } catch (e) {
     $("tt").textContent = "";
     $("resultSummary").textContent = "";
-    $("resultFilter").hidden = true;
+    reading.clear();
     dat($("he"), `<div class="loi">Lỗi: ${thoat(e.message || e)}</div>`);
   } finally { clearInterval(h); khoa(false); }
 };
@@ -682,8 +617,9 @@ function voiceUI() {
   const voice = currentVoice();
   $("sampleVoice").disabled = !voice;
   $("voiceHint").textContent = voice ? "Chỉ dùng giọng tiếng Việt mà trình duyệt xác nhận có trên máy." :
-    "Chưa có giọng Việt trên thiết bị. Bạn vẫn nghe được tóm tắt bằng Piper.";
-  $("readMode").textContent = voice ? voice.name + " · Tại máy" : "Chưa có giọng Việt trên máy.";
+    "Chưa có giọng Việt trên thiết bị. Bạn vẫn có thể nghe từng thẻ bằng Piper.";
+  $("readerMode").options[1].disabled = !voice;
+  if (!voice) $("readerMode").value = "piper";
 }
 function listVoices() {
   const select = $("localVoice");
@@ -747,12 +683,8 @@ async function guiCauHoi() {
 
 $("btHoi").onclick = guiCauHoi;
 
-$("btDung").onclick = () => { dungDoc(); $("ttDoc").textContent = "Đã dừng."; };
 $("stopTest").onclick = () => { dungDoc(); $("testStatus").textContent = "Đã dừng."; };
 $("sampleVoice").onclick = () => docChu("Xin chào. Mời bạn nghe phần giải thích kết quả xét nghiệm.", true);
-$("btDoc").onclick = () => {
-  if (ketQuaCuoi) docChu(chuDeDoc(ketQuaCuoi));
-};
 async function docChu(chu, previewVoice = false) {
   dungDoc();
   const id = luotDoc;
@@ -807,6 +739,7 @@ function veBaoCao(r, nhatKy, mucChung) {
   dat($("baocao"), html);
 }
 
+const reading = initReading();
 LabUI.init();
 preview();
 setLocalMode(true);

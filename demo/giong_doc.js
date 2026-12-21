@@ -10,6 +10,7 @@ function dungDoc() {
   if (utterance) {
     utterance = null;
     window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
   }
   if (dangDoc) {
     const audio = dangDoc;
@@ -53,7 +54,7 @@ function datTocDo(v) {
 }
 
 // Đọc từng câu để nút dừng luôn có hiệu lực trên văn bản dài.
-function docBangTrinhDuyet(chu, voice, xong) {
+function docBangTrinhDuyet(chu, voice, xong, onStart) {
   if (!window.speechSynthesis || !voice?.localService) throw new Error("Chưa chọn giọng tiếng Việt.");
   const luot = luotDoc;
   const sentences = chu.split(/(?<=[.!?])\s+/).filter(Boolean);
@@ -65,6 +66,9 @@ function docBangTrinhDuyet(chu, voice, xong) {
     u.voice = voice;
     u.lang = voice.lang || "vi-VN";
     u.rate = tocDo;
+    if (onStart) u.onstart = () => {
+      if (luot === luotDoc && onStart) { onStart(); onStart = null; }
+    };
     u.onend = next;
     u.onerror = e => {
       if (luot !== luotDoc) return;

@@ -39,10 +39,57 @@ def print_preview(page, button):
     return page.evaluate("window.printed")
 
 
+def check_card_audio(page):
+    page.set_viewport_size({"width": 390, "height": 780})
+    page.click("#btLocal")
+    page.wait_for_timeout(500)
+    assert -1 <= page.locator("#systemPanel").bounding_box()["y"] <= 20
+    assert page.locator(".result-item:visible").count() == 5
+    page.click("#largeText")
+    assert page.evaluate('getComputedStyle(document.querySelector(".result-item p")).fontSize') == "20px"
+    page.click(".reading-detail summary")
+    assert "giới hạn trên" in page.locator(".reading-detail[open]").inner_text()
+    page.click("#btDoc")
+    marked = '#readingList article[aria-current="true"]'
+    page.wait_for_selector(marked, timeout=15000)
+    assert page.locator(marked).get_attribute("data-code") == "RDW"
+    assert page.locator(".result-item:visible").count() == 8
+    assert page.is_visible("#btDung")
+    page.click("#btDoc")
+    assert page.evaluate("dangDoc.paused")
+    page.click("#btDoc")
+    assert page.evaluate("!dangDoc.paused")
+    # Seek through the actual synthesized track and let the audio clock move the highlight.
+    page.evaluate("dangDoc.currentTime = dangDoc.duration - 6.0")
+    page.wait_for_selector(marked+'[data-code="MCV"]')
+    page.wait_for_timeout(550)
+    header = page.locator("#readingBar").bounding_box()
+    card = page.locator(marked).bounding_box()
+    assert abs(header["y"]) <= 1 and card["y"] >= header["height"] - 1, (header,card)
+    assert card["y"]+card["height"] < 780, card
+    page.mouse.wheel(0,-360)
+    wait_js(page, "document.getElementById('followVoice').getAttribute('aria-pressed')==='false'")
+    page.click("#followVoice")
+    assert page.get_attribute("#followVoice","aria-pressed") == "true"
+    page.click("#btDung")
+    assert not page.locator(marked).count()
+    assert page.evaluate("dangDoc === null")
+    page.click("#largeText")
+    page.click("#backToPanel")
+    page.wait_for_timeout(500)
+    assert page.evaluate("document.activeElement.id === 'formHeading'")
+    assert abs(page.locator("#formHeading").bounding_box()["y"]-36)<2
+    page.set_viewport_size({"width": 1280, "height": 820})
+
+
 def check_explanations(page):
     page.click("#btLocal")
     cards = page.locator("#he .result-item:visible")
+    assert cards.count() == 5 and page.locator("#he .result-item").count() == 8
+    assert page.get_attribute("#withinToggle","aria-expanded") == "false"
+    page.click("#withinToggle")
     assert cards.count() == 8
+    assert page.get_attribute("#withinToggle","aria-expanded") == "true"
     assert cards.first.locator("h3 strong").inner_text() == "RDW"
     assert cards.first.locator(".result-direction").inner_text() == "Cao"
     assert page.locator("#resultFilter span").all_inner_texts() == ["8", "5", "3"]
@@ -61,6 +108,11 @@ def check_explanations(page):
     assert page.evaluate("ketQuaCuoi.out.items.map(item => item.explanation)") == spoken
     page.click('[data-result="all"]')
     assert cards.count() == 8
+    page.click("#saveResult")
+    page.wait_for_selector("#profilePicker")
+    page.click("#recClose")
+    printed = print_preview(page, "#printResult")
+    assert "WBC" in printed and "HGB" in printed
     page.fill("#phieu", "HGB 14.6 g/dL\nTEST_INPUT")
     assert page.is_hidden("#systemPanel") and not page.text_content("#he")
     page.click("#btLocal")
@@ -98,6 +150,7 @@ def check():
                         return (await cache.keys()).map(r => new URL(r.url).pathname);
                     }""")
                     assert "/piper-vi.mp3" in cached and "/reports/index.html" in cached
+                    assert {"/reading-vi.mp3","/reading.js","/reading.css"}.issubset(cached)
                     assert "/khoa.js" not in cached and "/api/generate" not in cached
                     assert page.evaluate("!JSON.stringify(localStorage).includes('TEST_INPUT')")
             finally:
@@ -115,6 +168,7 @@ def check():
             page.click("#listen")
             wait_js(page, "dangDoc && dangDoc.currentTime > 0.05")
             page.click("#halt")
+            check_card_audio(page)
             check_explanations(page)
             page.fill("#phieu", "TEST_INPUT\nHGB 145.6 g/L")
             page.click("#compare")
@@ -131,7 +185,7 @@ def check():
                 page.click("nav a[target]")
             report.value.wait_for_selector("#download:enabled")
             assert not errors, errors
-    print("OK: offline cold start, Piper, explanations and filters, comparison, print, report")
+    print("OK: offline cold start, Piper, audio highlight, scrolling, explanations and filters, comparison, print, report")
 
 
 if __name__ == "__main__":
