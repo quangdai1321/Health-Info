@@ -1,4 +1,4 @@
-# Quyền riêng tư của HealthInfo V4.3
+# Quyền riêng tư của HealthInfo V4.4
 
 Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
 
@@ -6,6 +6,14 @@ Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nh�
 
 - Trên trang web, **Kho trên máy** vẫn dùng chung một mật khẩu. Mã người duyệt chỉ là thông tin mô phỏng.
 - **Phòng khám mini** là một gói tùy chọn, chạy bằng Node.js trên máy riêng. Trang web chỉ cung cấp tệp ZIP. Không đồng bộ tài khoản hoặc chuyển hồ sơ giữa hai chế độ.
+
+## Tài khoản cá nhân trên web và ứng dụng
+
+- **Sức khỏe của tôi** dùng mã cá nhân và mật khẩu để mở lịch sử trong IndexedDB. Mã được băm làm khóa tra cứu, không dùng tên hay thông tin định danh. Ai đọc được bộ nhớ trình duyệt có thể biết số tài khoản và thử đối chiếu mã. Đây là tài khoản cục bộ, không xác minh danh tính ngoài đời.
+- Kho cá nhân tách dữ liệu với kho hồ sơ, cùng nguồn web. Mã chạy trên nguồn này và thiết bị cần được tin cậy. Dữ liệu trong lúc mở kho có thể bị đọc. Ẩn trang, đăng xuất hoặc 5 phút không thao tác sẽ đóng phiên và xóa màn hình. Không dùng trên máy lạ.
+- Tệp .hix chỉ chứa liên kết ngẫu nhiên, thời điểm xuất và các phiếu đã duyệt mô phỏng của một hồ sơ, gồm ngày, mã phiếu, mã xét nghiệm, giá trị, đơn vị và dữ liệu đối chiếu. Nhật ký, ghi chú, tên người duyệt và diễn giải AI bị loại bỏ. Xuất lần đầu tạo mã liên kết trong hồ sơ. Tệp .hibak chứa bản sao lịch sử cá nhân để chuyển máy.
+- Tệp dùng AES-GCM với khóa dẫn xuất bằng PBKDF2 như kho trên máy. Mật khẩu mở .hix được tạo khi xuất. Mật khẩu .hibak là mật khẩu cá nhân. Tệp không có chữ ký của phòng khám. Không dùng tệp làm chứng cứ xác nhận kết quả. Kiểm tra người nhận trước khi chuyển, gửi mật khẩu qua kênh riêng và kiểm soát thư mục tải xuống.
+- Không có đồng bộ tự động giữa máy, trình duyệt, app hoặc trạm Mini. Thu hồi, xóa và chỉnh sửa không ảnh hưởng những bản đã tải, kể cả bản sao lưu hệ điều hành. Xóa dữ liệu trang có thể làm mất tài khoản và lịch sử trên máy.
 
 ## Dữ liệu trên bản web
 

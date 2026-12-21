@@ -8,7 +8,13 @@ import { join } from "node:path";
 const demo = fileURLToPath(new URL(".", import.meta.url));
 const output = join(demo, "public");
 mkdirSync(join(output, "reports"), { recursive: true });
+mkdirSync(join(output, "me"), {recursive:true});
+// A first visit to /me/ may still be controlled by the old clinic worker.
+// Give incompatible shared scripts their own URLs in the personal app.
+const personalScripts = new Map([["me/vault.js","vault.js"],["me/offline.js","offline.js"]]);
 const files = [
+  ...personalScripts.keys(),
+  "ui.js", "history.js", "me/index.html", "me/manifest.webmanifest", "me/personal.js", "me/personal.css",
   "index.html", "demo.css", "demo.js", "reading.css", "reading.js", "reading-vi.mp3", "cells.webp", "piper-vi.mp3", "player.js",
   "_chiso.js", "pipeline.js", "giong_doc.js", "hoi_dap.js", "offline.js",
   "compare.js", "models.js", "records.js", "clinic.js", "records.css", "vault.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
@@ -39,8 +45,13 @@ const template = readFileSync(join(demo, "sw-template.js"), "utf8");
 const hash = createHash("sha256").update(template);
 for (const file of files) {
   const root = file === "reports/index.html" ? join(demo, "..") : demo;
-  let data = readFileSync(join(root, file));
-  if (file === "index.html") {
+  let data = readFileSync(join(root, personalScripts.get(file) || file));
+  if (file === "me/index.html") {
+    for (const [alias,source] of personalScripts) {
+      data = Buffer.from(data.toString("utf8").replace(`src="../${source}"`, `src="../${alias}"`));
+    }
+  }
+  if (file === "index.html" || file === "me/index.html") {
     data = Buffer.from(data.toString("utf8")
       .replace('data-rules="CBC-v3"', `data-rules="CBC-${rules}"`)
       .replace('data-labs="LAB-v4"', `data-labs="LAB-${labs}"`)
@@ -65,4 +76,4 @@ writeFileSync(join(output,"HealthInfo-Mini.zip"),station);
 hash.update(station);
 const version = hash.digest("hex").slice(0, 16);
 writeFileSync(join(output, "sw.js"), template.replace("__BUILD__", JSON.stringify({version, files})));
-console.log(`HealthInfo v4.3 · ${version} · ${files.length} assets`);
+console.log(`HealthInfo v4.4 · ${version} · ${files.length} assets`);

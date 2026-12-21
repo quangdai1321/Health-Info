@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo V4.3 · Phiếu xét nghiệm</title>
+  <title>HealthInfo V4.4 · Phiếu xét nghiệm</title>
   <meta name="description" content="Tra cứu 200 chỉ số, đối chiếu phiếu theo nhóm và xem lịch sử xét nghiệm tại máy.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
@@ -25,8 +25,9 @@
     <nav aria-label="Điều hướng">
       <a id="cbcLink" href="#phieu" aria-current="page">Xét nghiệm</a>
       <a id="recordsLink" href="#records">Hồ sơ</a>
+      <a id="myHealthLink" href="me/"><i data-icon="pulse"></i>Sức khỏe của tôi</a>
       <button id="compare" aria-haspopup="dialog">So sánh phiếu</button>
-      <a href="../reports/index.html" target="_blank" rel="noopener">Báo cáo<span class="nav-long"> thực nghiệm</span> <i data-icon="external"></i></a>
+      <a href="../reports/index.html" target="_blank" aria-label="Báo cáo thực nghiệm" rel="noopener">Báo cáo<span class="nav-long"> thực nghiệm</span> <i data-icon="external"></i></a>
     </nav>
     <div class="inline tools">
       <button id="appState" aria-label="Cài ứng dụng và kiểm tra ngoại tuyến" aria-haspopup="dialog">
@@ -87,7 +88,7 @@
 <main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.3</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.4</div>
     <h1>Đọc phiếu xét&nbsp;nghiệm</h1>
     <p>200 chỉ số · 18 nhóm xét nghiệm · Đọc tóm tắt bằng tiếng Việt</p>
   </section>
@@ -266,7 +267,7 @@
 <main id="records" class="wrap" hidden>
   <div class="row rec-title">
     <div>
-      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.3</div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.4</div>
       <h1>Hồ sơ xét nghiệm</h1>
       <p id="storageLabel"></p>
     </div>
@@ -293,6 +294,7 @@
             <div><h2 id="selectedCode"></h2><small id="profileSummary"></small></div>
           </div>
           <div class="inline">
+            <button id="shareHistory"><i data-icon="download"></i>Xuất cho cá nhân</button>
             <button id="newVisit"><i data-icon="plus"></i>Thêm phiếu</button>
             <button class="icon" id="profileActions" title="Quản lý hồ sơ" aria-label="Quản lý hồ sơ"><i data-icon="settings"></i></button>
           </div>
@@ -490,6 +492,8 @@
 <script src="export.js"></script>
 <script src="lab-ui.js"></script>
 <script src="reading.js"></script>
+<script src="ui.js"></script>
+<script src="history.js"></script>
 <script src="demo.js"></script>
 <script src="records.js"></script>
 <script src="offline.js"></script>

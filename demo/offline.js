@@ -3,6 +3,7 @@
 // Status reflects a complete app cache, not just a service-worker registration.
 (() => {
   const sw = navigator.serviceWorker;
+  const personal = !!document.getElementById('personal');
   let installPrompt, registration, complete = false, installing = false, reload = false;
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const supported = sw && window.isSecureContext && document.documentElement.dataset.build === "pwa";
@@ -10,7 +11,7 @@
   function paint() {
     const offline = !navigator.onLine;
     const pending = !!registration?.waiting && !!registration.active;
-    const label = pending ? "Bản mới" : offline ? "Ngoại tuyến" : complete ? "Sẵn sàng ngoại tuyến" : "Ứng dụng";
+    const label = pending ? "Bản mới" : personal && !standalone() ? "Cài ứng dụng" : offline ? "Ngoại tuyến" : complete ? "Sẵn sàng ngoại tuyến" : "Ứng dụng";
     $("appState").dataset.status = complete ? "ready" : "pending";
     $("appState").title = label + " · Cài ứng dụng và kiểm tra ngoại tuyến";
     $("appLabel").textContent = label;
@@ -62,7 +63,7 @@
     installing = true;
     paint();
     try {
-      registration = await sw.register("./sw.js", { updateViaCache: "none" });
+      registration = await sw.register(personal ? "../sw.js" : "./sw.js", { updateViaCache: "none" });
       installing = !!registration.installing;
       registration.addEventListener("updatefound", watch);
       watch();
@@ -97,7 +98,7 @@
   };
   $("refreshApp").onclick = async () => {
     if (registration?.waiting) {
-      if (busy || !confirm("Tải lại trang và xóa phiếu đang nhập để cập nhật?")) return;
+      if ((!personal && busy) || !confirm("Tải lại trang và xóa phiếu đang nhập để cập nhật?")) return;
       reload = true;
       registration.waiting.postMessage("activate");
       return;
@@ -128,7 +129,7 @@
   });
   window.addEventListener("online", paint);
   window.addEventListener("offline", () => {
-    if (!busy && !$("options").open && !$("comparison").open && !ketQuaCuoi && !dangDoc && $("rawPanel").hidden) setLocalMode(true);
+    if (!personal && !busy && !$("options").open && !$("comparison").open && !ketQuaCuoi && !dangDoc && $("rawPanel").hidden) setLocalMode(true);
     paint();
   });
   register();

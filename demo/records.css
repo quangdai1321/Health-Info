@@ -121,3 +121,26 @@ nav a:has(.nav-long) svg{margin-left:6px}
  #printSheet{overflow-wrap:anywhere}
  #printSheet .rec-table td[colspan]{padding-top:0}
 }
+#shareSecret{font:600 18px monospace;letter-spacing:.05em;user-select:all;overflow-wrap:anywhere}
+#myHealthLink{color:var(--deep);white-space:nowrap}
+@media(min-width:841px) and (max-width:1220px){
+ nav{gap:14px}
+ .nav-long,#myHealthLink svg,#appState span{display:none}
+}
+@media(min-width:841px) and (max-width:970px){
+ nav a,nav #compare{font-size:13px}
+ nav{gap:10px}
+ #settings{font-size:0;gap:0;padding:8px}
+}
+@media(max-width:640px){
+ #shareHistory{font-size:13px;padding:9px}
+ nav{gap:4px}
+}
+@media(max-width:490px){
+ nav a:has(.nav-long){font-size:0}
+ nav a:has(.nav-long) svg{display:block;margin:0;width:14px}
+}
+@media(max-width:374px){
+ nav a,nav #compare{font-size:11px}
+ nav{gap:2px}
+}

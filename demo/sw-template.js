@@ -27,7 +27,8 @@ self.addEventListener("fetch", event => {
   // A navigation such as /#records can include its fragment in a fetch event.
   const address = new URL(req.url);
   address.hash = "";
-  const target = address.href === urlFor("") ? urlFor("index.html") : address.href;
+  const target = address.href === urlFor("") ? urlFor("index.html") :
+    (address.href === urlFor("me/") || address.href === urlFor("me")) ? urlFor("me/index.html") : address.href;
   if (!paths.has(target)) return;
   event.respondWith((async () => {
     const cached = await (await caches.open(cacheName)).match(target);

@@ -242,7 +242,7 @@
   document.addEventListener("visibilitychange",() => {
     if (!document.hidden) return;
     lock();
-    if ($("password")) closeForm();
+    if ($("password") || $("shareCheck") || $("shareSecret")) closeForm();
   });
   window.addEventListener("private-end", finishSession);
   window.addEventListener("pagehide", finishSession);
@@ -278,6 +278,47 @@
       '<button class="primary">Tạo hồ sơ</button>',() =>
         commit(list => Clinic.createProfile(list,$("profileCode").value).code,"Đã tạo hồ sơ."));
     $("profileCode").focus();
+  };
+
+  // A recipient gets one snapshot of one profile. Never include the vault,
+  // approval notes, account list or unapproved rows in the handoff.
+  $("shareHistory").onclick = () => {
+    const profile = active();
+    if (!profile) return;
+    const count = profile.visits.filter(Clinic.printable).length;
+    if (!count && !profile.personalLink) return message("Cần ít nhất một phiếu đã duyệt để xuất lần đầu.");
+    showForm("Xuất cho cá nhân",`<p class="rec-tip">Hồ sơ <b>${profile.code}</b> · ${count} phiếu đã duyệt mô phỏng. Chỉ dùng dữ liệu giả lập.</p>
+      <p>Người nhận đăng nhập ở <b>Sức khỏe của tôi</b> và chọn <b>Nhận phiếu</b>. Mỗi tệp là một bản chụp. Thu hồi sau này không tự xóa các bản đã tải.</p>
+      <label>Nhập lại mã hồ sơ để xác nhận<input required id="shareCheck" autocomplete="off" maxlength="24"></label>`,
+      `<button class="primary">${icon("download")}Tải tệp mã hóa</button>`,async () => {
+        if ($("shareCheck").value.trim().toUpperCase() !== profile.code) throw new Error("Mã chưa khớp với hồ sơ đang chọn.");
+        const persistent = RecordVault.unlocked();
+        const valid = () => dialog.open && !document.hidden && !!$("shareCheck") && active() === profile &&
+          persistent === RecordVault.unlocked();
+        if (persistent) await RecordVault.current();
+        if (!valid()) return;
+        const link = profile.personalLink || crypto.randomUUID();
+        const secret = PersonalHistory.fileKey();
+        const data = PersonalHistory.snapshot({...profile,personalLink:link});
+        const blob = await PersonalHistory.pack("report",profile.code,secret,data);
+        if (!valid()) return;
+        if (!profile.personalLink) {
+          if (persistent) {
+            const next = structuredClone(profiles);
+            next.find(p => p.code === profile.code).personalLink = link;
+            await RecordVault.save(next);
+          }
+          if (!valid()) return;
+          profile.personalLink = link;
+        }
+        if (persistent) await RecordVault.current();
+        if (!valid()) return;
+        showForm("Mật khẩu tệp cá nhân",`<p>Mã hồ sơ <b>${profile.code}</b> · ${count} phiếu. Chuyển mật khẩu qua kênh riêng cho đúng người nhận.</p>
+          <p class="rec-tip"><code id="shareSecret">${secret}</code></p>
+          <p>Mật khẩu chỉ hiển thị ở đây. Ai có tệp, mã hồ sơ và mật khẩu đều có thể mở bản sao. Sau khi đóng, bạn có thể xuất lại với mật khẩu khác.</p>`,
+          '<button class="primary">Đã ghi lại</button>',closeForm);
+        PersonalHistory.download(blob,"HealthInfo.hix");
+      });
   };
 
   $("profileActions").onclick = () => {
@@ -474,7 +515,7 @@
       return;
     }
     const {v} = printPermit;
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4.3 · ĐÃ DUYỆT MÔ PHỎNG</b>
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.4 · ĐÃ DUYỆT MÔ PHỎNG</b>
       <h1>Phiếu xét nghiệm · Bản ${v.revision}</h1>
       <table><thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
       <tbody>${v.items.map(k => {
@@ -527,6 +568,13 @@
     $(records ? "recordsLink" : "cbcLink").setAttribute("aria-current","page");
     if (records) render();
     if (records || location.hash === "#phieu") window.scrollTo(0,0);
+  }
+  $("myHealthLink").onclick = e => {
+    if (busy || working || !confirmIfLeaving()) e.preventDefault();
+  };
+  function confirmIfLeaving() {
+    if (sampleText() && $("records").hidden && !temporary.some(p => p.personalLink)) return true;
+    return confirm("Mở Sức khỏe của tôi? Trang sẽ đóng phiên này. Phiếu chưa lưu và thay đổi ở phiên thử sẽ mất.");
   }
   $("recordsLink").onclick = e => { if (busy) e.preventDefault(); };
   window.addEventListener("hashchange",navigate);

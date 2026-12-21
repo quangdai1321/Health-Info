@@ -1,4 +1,4 @@
-# HealthInfo Demo V4.3 — Phiếu xét nghiệm đa nhóm
+# HealthInfo Demo V4.4 — Phiếu xét nghiệm đa nhóm
 
 Chỉ dùng dữ liệu giả lập. Đọc [phạm vi bảo vệ dữ liệu và lưu ý khi triển khai](PRIVACY.md).
 Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ hết phiên sau 5 phút không hoạt động.
@@ -12,6 +12,17 @@ Mỗi thẻ có ý nghĩa, kết quả và khoảng tham chiếu cùng đơn v�
 Khi có cả hai nhóm, ứng dụng mở trước các chỉ số ngoài khoảng. Bấm **Xem thêm** hoặc **Tất cả** để mở phần còn lại. Dải xanh giữa thang đo là khoảng tham chiếu. Điểm nằm ngoài thang hiển thị được giữ ở mép. Xem con số và **Xem chi tiết** để đối chiếu.
 Chọn **Aa** để tăng cỡ chữ. Cuối phần giải thích có **Quay lại phiếu**, **In nháp** và **Lưu vào hồ sơ**. In và lưu vẫn dùng toàn bộ phiếu như ở bảng tổng quan.
 Chỉ dùng dữ liệu giả lập. Bản demo phục vụ nghiên cứu, không dùng để chẩn đoán.
+
+## Sức khỏe của tôi
+
+Mở [trang cá nhân](https://health-info-demo.vercel.app/me/) hoặc đường dẫn `/me/` của bản phát hành nội bộ. Chọn **Xem thử với 6 phiếu mẫu** để thử các biểu đồ. Dùng **Cài ứng dụng** trên trình duyệt hỗ trợ để mở trực tiếp trang cá nhân ở lần sau.
+
+1. Chọn **Tạo tài khoản**, đặt mã giả lập và mật khẩu dài ít nhất 15 ký tự. Mỗi tài khoản có lịch sử riêng trên trình duyệt này. Không dùng mật khẩu của kho phòng khám.
+2. Chọn **Thêm phiếu** để tự nhập ngày, chỉ số, đơn vị và khoảng nếu có. Bản tự nhập dùng khoảng ghi trên phiếu. Số đo khác đơn vị hiển thị ở các chuỗi riêng. Phiếu định tính xem ở lịch sử.
+3. Để thử chuyển phiếu, tại **Hồ sơ** chọn đúng hồ sơ có phiếu đã duyệt, bấm **Xuất cho cá nhân**, nhập lại mã hồ sơ rồi lưu tệp .hix. Chuyển mật khẩu tệp qua kênh riêng sau khi xác minh người nhận. Bản mẫu MAU-001 có năm phiếu đã duyệt. Để thử cập nhật qua nhiều phiên, tạo hồ sơ trong **Kho trên máy** trước khi xuất. Tải lại phiên thử sẽ tạo lại hồ sơ mẫu với liên kết mới.
+4. Người nhận đăng nhập ở **Sức khỏe của tôi**, chọn **Nhận phiếu**, nhập tệp, mã hồ sơ và mật khẩu tệp. Đối chiếu đúng hồ sơ trước khi xác nhận. Tệp mới của cùng hồ sơ thay phần lịch sử đã nhận, giữ các phiếu tự nhập. Xuất lại sau khi thu hồi duyệt nếu cần cập nhật. Bản sao cũ vẫn tồn tại cho tới khi người nhận thay thế hoặc xóa.
+5. Khi đổi máy, vào **Tài khoản** và tải bản sao .hibak. Trên trình duyệt mới chọn **Khôi phục từ tệp sao lưu**, dùng mã cá nhân và mật khẩu ban đầu. Không có đồng bộ nền hoặc khôi phục mật khẩu. Dùng một máy chính và sao lưu sau mỗi lần sửa.
+6. **Đăng xuất** sau khi dùng. Chuyển thẻ hoặc để trang không hoạt động trong 5 phút cũng kết thúc phiên. Có thể xóa tài khoản trong mục **Tài khoản**. Thao tác này chỉ áp dụng cho trình duyệt hiện tại.
 
 ## Phòng khám mini trên một máy
 
@@ -268,6 +279,7 @@ in, nghe, khởi động lại ngoại tuyến, xung đột giữa các thẻ v�
 Chạy `python tests/check_labs.py` để thử danh mục, khoảng tham chiếu, phát giọng theo nhóm và xuất tệp FHIR khi ngoại tuyến.
 Chạy `python tests/check_privacy.py` để thử giới hạn AI, chặn in, kết thúc phiên và OCR cùng nguồn.
 Sau khi dựng, chạy `node --test tests/mini.test.mjs` để thử quyền truy cập và các giới hạn phiên.
+Chạy `python tests/check_personal.py` để thử hai tài khoản, chuyển tệp, xem lại khi mất mạng và khôi phục ở trình duyệt thứ hai.
 Chạy `python tests/check_mini.py` để kiểm tra gói ZIP bằng trình duyệt.
 Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả lập.
 
@@ -275,11 +287,12 @@ Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả l�
 
 | File | Nội dung |
 |---|---|
-| `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
+| `index.html`, `demo.css`, `ui.js`, `demo.js`, `cells.webp` | Giao diện và tương tác |
 | `privacy.js`, `privacy.css`, `PRIVACY.md` | Giới hạn phiên, bảo vệ đầu ra và phạm vi áp dụng |
 | `offline.js`, `manifest.webmanifest`, `sw-template.js` | Cài ứng dụng, cập nhật và mở ngoại tuyến |
 | `labs.js`, `labs.css`, `lab-ui.js`, `lab-vi.mp3` | Danh mục đa nhóm, đối chiếu và giọng đọc |
 | `export.js` | Xuất JSON FHIR R4 và ánh xạ LOINC có điều kiện |
+| `me/`, `history.js` | Trang cá nhân, biểu đồ, tệp trao đổi và sao lưu |
 | `clinic.js`, `records.js`, `records.css`, `vault.js` | Hồ sơ, diễn biến, quy trình duyệt và kho mã hóa |
 | `compare.js`, `models.js` | So sánh phiếu, in và đo nhiều mô hình |
 | `build.mjs`, `vercel.json` | Đóng gói demo kèm báo cáo thực nghiệm |
