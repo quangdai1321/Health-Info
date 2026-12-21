@@ -27,7 +27,7 @@ const LabExport = (() => {
       const result = {
         resourceType:"Observation",id,status:"preliminary",
         category:[{coding:[{system:"http://terminology.hl7.org/CodeSystem/observation-category",code:"laboratory"}]}],
-        code:{coding,text:item.ten},effectiveDateTime:visit.date,
+        code:{coding,text:item.ten},
         note:[{text:"HealthInfo DEMO · Dữ liệu mô phỏng. Không dùng cho khám chữa bệnh."}]
       };
       if (item.qual) result.valueString = item.qual;
@@ -45,7 +45,7 @@ const LabExport = (() => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "healthinfo-demo-" + visit.date + ".json";
+    link.download = "healthinfo-demo.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url),30000);
     return data.entry.filter(e => e.resource.code.coding.length > 1).length;

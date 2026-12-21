@@ -59,3 +59,4 @@ src/demo/khoa.js
 **/private/agreement.json
 R??-nhap*.json
 R??-diem*.json
+/demo/node_modules/

@@ -1,0 +1,36 @@
+# Quyền riêng tư của HealthInfo V4.1
+
+Bản này phục vụ trình diễn bằng dữ liệu giả lập. Không nhập hồ sơ, ảnh phiếu hay kết quả của người bệnh thật vào bản demo. Việc thay tên bằng mã vẫn có thể cho phép nhận diện qua thông tin khác. Các biện pháp bên dưới không chứng nhận tuân thủ pháp luật hoặc đủ điều kiện dùng trong khám chữa bệnh.
+
+## Dữ liệu đi đâu
+
+| Thao tác | Xử lý và lưu giữ | Cách hạn chế rủi ro |
+|---|---|---|
+| Mở trang web | Nhà cung cấp lưu trữ có thể nhận IP, thời điểm, tên tệp và thông tin trình duyệt. Trang dùng bộ nhớ đệm cho giao diện, báo cáo tổng hợp và các gói giọng đọc. | Dùng gói tại máy trên thiết bị riêng, không đặt dữ liệu trong URL. Không phục vụ thư mục chứa mã nguồn hoặc dữ liệu thật. |
+| Dán phiếu, so sánh, đối chiếu | Xử lý trong trình duyệt. Bộ lọc thử nhận diện một số dòng có thông tin định danh, có thể bỏ sót hoặc nhận nhầm. | Chỉ dùng dữ liệu giả lập. Kiểm tra lại các dòng còn lại. Dùng **Xóa hết** để xóa phiếu và cấu hình trên màn hình nhập. |
+| Quét ảnh | Thư viện OCR và dữ liệu ngôn ngữ tải cùng nguồn. Ảnh được đọc trên thiết bị. Không lưu ảnh và bản chữ thô vào kho, không hiển thị lại ảnh. | Chỉ dùng ảnh giả lập. Kiểm tra với bản gốc. Xóa tệp nguồn và bộ nhớ tạm của hệ điều hành theo quy định của đơn vị. |
+| Giọng đọc | Piper ghép đoạn ghi âm tại máy. Đọc toàn văn chỉ chọn giọng mà trình duyệt báo là cục bộ. Không dùng micro hoặc Gemini. | Dùng tai nghe, tránh phát ở nơi đông người. Kiểm tra cấu hình ngôn ngữ, tiện ích mở rộng và đồng bộ hệ điều hành. |
+| Thử AI | Mặc định tắt. Chỉ gửi phiếu và câu hỏi có sẵn đến hai cổng Ollama cho phép trên máy này. Tên mô hình và yêu cầu có thể có trong nhật ký máy chủ cục bộ. | Chỉ sử dụng mô hình cục bộ đã kiểm tra. Tắt đám mây Ollama. Không mở đường hầm hay cho phép tùy ý nguồn gọi. |
+| Phiên thử | Nội dung tạm thời, không đồng bộ. Có thể còn trong bộ nhớ trình duyệt khi thẻ mở. | Bấm **Kết thúc phiên** trên từng thẻ. Sau 5 phút không hoạt động ứng dụng cố gắng khóa và tải lại. Hệ điều hành có thể tạm dừng bộ đếm. Khóa máy khi rời bàn. |
+| Kho có mật khẩu | Mã hồ sơ, ngày, số đo, nguồn tham chiếu, lời giải thích và lịch sử duyệt được mã hóa trong IndexedDB. Nguồn tham chiếu có thể chứa mã cơ sở, tuổi, giới. Không có sao lưu tự động. | Dùng mật khẩu riêng. Ẩn thẻ khóa kho đang mở và xóa phiếu đang soạn. Chọn bánh răng của hồ sơ để xóa toàn bộ lịch sử của mã đó. Kết thúc phiên không xóa dữ liệu đã lưu. |
+| In hoặc tải FHIR | Có bước xác nhận. Bản xuất lược mã hồ sơ, ngày xét nghiệm, ghi chú và người duyệt. Kết quả vẫn có thể nhạy cảm. | Bảo vệ cả tệp, máy in, hàng đợi, bản sao lưu và thư mục tải xuống. Xóa kho không xóa các bản sao. |
+
+Dữ liệu mã hóa có thể bị đọc trong phiên đang mở hoặc bởi mã độc trên máy. Mật khẩu bị mất không thể phục hồi. Không cam kết xóa vật lý khỏi bộ nhớ, bản sao lưu thiết bị hay dữ liệu đã được các phiên bản trước gửi đi. Nếu từng nhập khóa API trên thiết bị dùng chung, hãy thu hồi khóa tại nhà cung cấp. Đóng các thẻ cũ và kiểm tra nhãn **V4.1** trước khi thử.
+
+## Trước khi xem xét triển khai tại phòng khám
+
+Cơ sở cần đánh giá riêng theo mục đích, loại dữ liệu, hạ tầng và vai trò từng bên. Các hạng mục sau cần được người phụ trách bảo vệ dữ liệu, pháp chế và chuyên môn của cơ sở xác nhận.
+
+1. Lập danh sách dữ liệu, mục đích, căn cứ xử lý, bên tiếp nhận, nơi lưu, thời hạn, quy trình thực hiện quyền của chủ thể và địa chỉ tiếp nhận yêu cầu. Thiết kế thông báo và cơ chế ghi nhận, kiểm chứng, rút lại sự đồng ý nếu áp dụng. Xác định và ghi nhận ngoại lệ luật định nếu có. Nút thử AI, xác nhận tham chiếu và duyệt mô phỏng không phải sự đồng ý của người bệnh.
+2. Thiết lập tài khoản riêng, xác thực đủ mạnh, phân quyền tối thiểu theo nhiệm vụ, kiểm soát truy cập từng hồ sơ, nhật ký kiểm tra được và quản lý vòng đời khóa. Bản demo chưa có những chức năng cấp tổ chức này.
+3. Rà soát nghĩa vụ đánh giá tác động xử lý và chuyển dữ liệu xuyên biên giới nếu áp dụng, kể cả bên cung cấp hạ tầng, hỗ trợ kỹ thuật, nhật ký và sao lưu. Không kết luận vị trí xử lý chỉ dựa vào tên miền hoặc giao diện.
+4. Lập kế hoạch ứng phó, ghi nhận và thông báo vi phạm theo quy định áp dụng. Kiểm thử độc lập, diễn tập khôi phục và đánh giá lại khi thay đổi hệ thống.
+5. Áp dụng chế độ lưu giữ và tiếp cận hồ sơ y tế phù hợp. Không dùng thao tác xóa của bản minh họa thay cho quy trình lưu trữ hồ sơ bệnh án. Thẩm định quy tắc xét nghiệm và quy trình sử dụng với người có thẩm quyền.
+
+## Văn bản dùng để đối chiếu
+
+- [Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15](https://vanban.chinhphu.vn/?classid=1&docid=214590&orggroupid=1&pageid=27160), đặc biệt các điều 19–21 và 26. [Chính phủ giải thích quy định riêng về thông tin sức khỏe](https://xaydungchinhsach.chinhphu.vn/quy-dinh-bao-ve-du-lieu-ca-nhan-doi-voi-thong-tin-suc-khoe-va-trong-hoat-dong-kinh-doanh-bao-hiem-119250725170233556.htm).
+- [Nghị định 356/2025/NĐ-CP](https://vanban.chinhphu.vn/?classid=1&docid=216387&pageid=27160), Điều 4 về dữ liệu cá nhân nhạy cảm.
+- [Luật Khám bệnh, chữa bệnh, văn bản hợp nhất 26/VBHN-VPQH](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/26-vbhn-vpqh.pdf), Điều 10 và Điều 69 về bí mật riêng tư và hồ sơ bệnh án.
+
+Phạm vi trên là hướng dẫn kỹ thuật và danh sách cần rà soát cho bản thử nghiệm. Cần kiểm tra lại văn bản áp dụng tại thời điểm triển khai cụ thể.

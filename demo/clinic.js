@@ -10,8 +10,17 @@ const Clinic = (() => {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,10);
   };
 
+  // A guardrail for common pasted identifiers, not an anonymization guarantee.
+  function hasIdentifier(text) {
+    if (/\S+@\S+\.\S+|\d{9,}/.test(text)) return true;
+    const normalized = chuan(text);
+    return /^(?:ho (?:va )?ten|ten (?:benh nhan|nguoi benh)|dia chi|ngay sinh|nam sinh|ma (?:benh nhan|bn|nguoi benh)|(?:so )?(?:cccd|cmnd|bhyt|dien thoai)|sdt|phone|patient (?:id|name)|dob|email)\s*[:=]?\s+\S|^(?:ho ten|ma bn|cccd|cmnd|sdt|email|dia chi|ngay sinh):/.test(normalized)
+      || /(?:^|\D)(?:\+84|0)[ .-]?[35789](?:[ .-]?\d){8}(?:$|\D)/.test(normalized);
+  }
+
   function cleanId(input) {
     const code = input.trim().toUpperCase();
+    if (hasIdentifier(code)) throw new Error("Mã không được chứa số điện thoại hoặc giấy tờ cá nhân.");
     if (!/^[A-Z][A-Z0-9_-]{2,23}$/.test(code)) {
       throw new Error("Dùng mã 3–24 ký tự, bắt đầu bằng chữ cái A–Z. Có thể thêm số, dấu gạch ngang và gạch dưới.");
     }
@@ -27,6 +36,7 @@ const Clinic = (() => {
   }
 
   function parse(text, config = {}) {
+    if (text.split("\n").some(hasIdentifier)) throw new Error("Xóa thông tin định danh trước khi lưu.");
     if (typeof Lab !== "undefined" && (config.force || Lab.extended(text))) {
       const {items,errors} = Lab.parse(text,config);
       if (errors.length) throw new Error(errors[0]);
@@ -101,6 +111,7 @@ const Clinic = (() => {
     if (action !== "send") {
       event.reviewer = cleanId(input.reviewer || "");
       const note = (input.note || "").trim();
+      if (note.split("\n").some(hasIdentifier)) throw new Error("Không ghi thông tin định danh trong ghi chú.");
       if (note.length > 600) throw new Error("Ghi chú tối đa 600 ký tự.");
       if (action === "approve" && input.checked !== true) throw new Error("Cần xác nhận đã đối chiếu với phiếu gốc.");
       if (action !== "approve" && !note) throw new Error("Ghi rõ lý do cần sửa hoặc thu hồi.");
@@ -124,5 +135,5 @@ const Clinic = (() => {
       .sort((a,b) => a.visit.date.localeCompare(b.visit.date) ||
         a.visit.history[0].at.localeCompare(b.visit.history[0].at));
   }
-  return {labels, actions, today, cleanId, createProfile, parse, save, transition, printable, series};
+  return {labels, actions, hasIdentifier, today, cleanId, createProfile, parse, save, transition, printable, series};
 })();

@@ -96,7 +96,6 @@ U-PRO +`;
     $("workspace").classList.toggle("multi",multi);
     $("labView").hidden = !multi;
     $("summary").setAttribute("aria-labelledby", multi ? "labOverview" : "overview");
-    $("aiMode").lastChild.textContent = multi ? "Cho phép quét ảnh" : "Dùng AI";
 
     if (!multi) return false;
     const {items,errors} = panel;
@@ -116,7 +115,7 @@ U-PRO +`;
     if (panel.errors.length || !panel.items.length) return "<p>Hãy kiểm tra các dòng chưa nhận diện được trước khi in.</p>";
     return `<table><thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
       <tbody>${panel.items.map(k => `<tr><th>${thoat(Lab.label(k.code))} · ${thoat(k.ten)}</th>
-      <td>${thoat(value(k))}</td><td>${thoat(k.ref ? k.ref.text + " · " + k.origin : "—")}</td>
+      <td>${thoat(value(k))}</td><td>${thoat(k.ref?.text || "—")}</td>
       <td>${Lab.status[k.chieu]}</td></tr>`).join("")}</tbody></table>`;
   }
 

@@ -64,7 +64,7 @@ const RecordVault = (() => {
     const record = await readOrReplace();
     if (create && record) throw new Error("Kho đã tồn tại. Hãy mở bằng mật khẩu đã tạo.");
     if (!create && !record) throw new Error("Không tìm thấy kho trên trình duyệt này.");
-    if (create && password.trim().length < 10) throw new Error("Mật khẩu cần ít nhất 10 ký tự.");
+    if (create && password.trim().length < 14) throw new Error("Mật khẩu cần ít nhất 14 ký tự.");
     const salt = record?.salt || random(16);
     const key = await derive(password,salt);
     if (create) {

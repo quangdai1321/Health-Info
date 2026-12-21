@@ -128,7 +128,7 @@
   });
   window.addEventListener("online", paint);
   window.addEventListener("offline", () => {
-    if (!busy && !$("options").open && !$("comparison").open && !ketQuaCuoi && !dangDoc && !dangNghe && $("rawPanel").hidden) setLocalMode(true, false);
+    if (!busy && !$("options").open && !$("comparison").open && !ketQuaCuoi && !dangDoc && $("rawPanel").hidden) setLocalMode(true);
     paint();
   });
   register();

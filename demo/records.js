@@ -39,7 +39,6 @@
   let selected = profiles[0].code;
   let queueOnly = false;
   let working = false;
-  let idleTimer, expiresAt;
   let printPermit;
   const active = () => profiles.find(p => p.code === selected);
   const message = text => { $("recMessage").textContent = text; };
@@ -56,7 +55,7 @@
   function render() {
     const persistent = RecordVault.unlocked();
     $("storageLabel").textContent = persistent
-      ? "Kho trên máy đã mở · Tự khóa sau 10 phút không hoạt động."
+      ? "Kho trên máy đã mở · Tự khóa sau 5 phút không hoạt động hoặc khi ẩn thẻ."
       : "Phiên thử với dữ liệu mẫu · Thay đổi sẽ mất khi tải lại trang.";
     $("vaultLabel").textContent = persistent ? "Khóa kho" : "Kho trên máy";
     const search = $("findPatient").value.trim().toUpperCase();
@@ -223,30 +222,30 @@
     resetFilters();
     message(notice);
     render();
-    trackActivity();
+    if (RecordVault.unlocked() && !localMode) setLocalMode(true);
+    khoa(false);
   }
 
   function lock() {
     if (!RecordVault.unlocked()) return;
     RecordVault.lock();
+    changeSample("");
     resetSession(temporary,"Kho đã khóa. Bạn đang ở phiên thử.");
   }
 
-  function trackActivity() {
-    clearTimeout(idleTimer);
-    if (!RecordVault.unlocked()) { expiresAt = null; return; }
-    if (expiresAt && Date.now() >= expiresAt) return lock();
-    expiresAt = Date.now() + 600000;
-    idleTimer = setTimeout(lock,600000);
+  function finishSession() {
+    RecordVault.lock();
+    closeForm();
+    printPermit = null;
+    $("printSheet").replaceChildren();
   }
-  for (const type of ["pointerdown","keydown","wheel","touchstart"]) {
-    window.addEventListener(type,trackActivity,{passive:true});
-  }
-  // A background tab can be suspended past the timeout.
   document.addEventListener("visibilitychange",() => {
-    if (expiresAt && Date.now() >= expiresAt) lock();
+    if (!document.hidden) return;
+    lock();
+    if ($("password")) closeForm();
   });
-  window.addEventListener("pagehide",() => { lock(); closeForm(); });
+  window.addEventListener("private-end", finishSession);
+  window.addEventListener("pagehide", finishSession);
 
   $("vaultAction").onclick = async () => {
     if (RecordVault.unlocked()) return lock();
@@ -255,15 +254,15 @@
       if (dialog.open || $("records").hidden) return;
       const action = create ? "Tạo kho" : "Mở kho";
       showForm(action + " trên máy",`
-        <p class="rec-tip">Kho mã hóa chỉ có trong trình duyệt này. Không đồng bộ, không khôi phục mật khẩu. Xóa dữ liệu trang có thể làm mất cả kho. Chỉ nhập dữ liệu giả lập.</p>
+        <p class="rec-tip">Kho mã hóa chỉ có trong trình duyệt này. Ẩn thẻ sẽ khóa kho và xóa phiếu đang soạn. Không đồng bộ, không khôi phục mật khẩu. Xóa dữ liệu trang có thể làm mất cả kho. Chỉ nhập dữ liệu giả lập.</p>
         <p>Kho tách riêng với phiên thử. Hồ sơ mẫu và thay đổi trong phiên thử sẽ không được chép sang kho.</p>
-        <label>Mật khẩu<input id="password" required type="password" autocomplete="off" placeholder="Tối thiểu 10 ký tự"></label>
+        <label>Mật khẩu<input id="password" required type="password" autocomplete="off" placeholder="Tối thiểu ${create ? 14 : 10} ký tự"></label>
         ${create ? '<label>Nhập lại mật khẩu<input type="password" required id="confirmPassword" autocomplete="new-password"></label>' : ""}`,
         `<button class="primary">${icon("lock")}${action}</button>`,async () => {
           const password = $("password").value;
           if (create && password !== $("confirmPassword").value) throw new Error("Hai mật khẩu không khớp.");
           const data = await RecordVault.open(password,create);
-          if (!dialog.open) return RecordVault.lock();
+          if (!dialog.open || document.hidden) return RecordVault.lock();
           resetSession(data,"Đã mở kho riêng trên máy.");
         });
     } catch (err) { message(err.message); }
@@ -381,7 +380,7 @@
         <small id="visitCaption" role="status">Piper · Tiếng Việt tại máy</small></div>` : ""}
       ${summary(v)}
       ${approved ? `<details class="rec-log"><summary>Xuất FHIR R4 · JSON</summary>
-        <p>Tệp chứa kết quả mô phỏng, không chứa mã hồ sơ và mã người duyệt. Tệp đã tải không được kho mã hóa bảo vệ.</p>
+        <p>Tệp chứa kết quả mô phỏng, không kèm ngày xét nghiệm, mã hồ sơ, người duyệt hay ghi chú. Tệp đã tải không được kho mã hóa bảo vệ.</p>
         <label>Chỉ chọn loại mẫu khi đã đối chiếu cho các chỉ số cần gắn mã LOINC
           <select id="fhirSpecimen"><option value="">Chưa xác nhận · chỉ dùng mã nội bộ</option>
             <option value="plasma">Huyết thanh hoặc huyết tương · sinh hóa</option>
@@ -410,6 +409,9 @@
       try {
         if (RecordVault.unlocked()) await RecordVault.current();
         if (!button.isConnected || active() !== profile) return;
+        if (!Privacy.allowOutput("Tệp JSON")) return;
+        if (RecordVault.unlocked()) await RecordVault.current();
+        if (!button.isConnected || active() !== profile) return;
         const count = LabExport.download(v,$("fhirSpecimen").value);
         $("exportMsg").textContent = `Đã xuất ${v.items.length} kết quả. Có ${count} kết quả kèm mã LOINC.`;
       } catch (err) {
@@ -420,7 +422,10 @@
       try {
         if (RecordVault.unlocked()) await RecordVault.current();
         if (!dialog.open || active() !== profile || !Clinic.printable(v) || !$("printApproved")) return;
-        printPermit = {code:profile.code,v};
+        if (!Privacy.allowOutput("Bản in")) return;
+        if (RecordVault.unlocked()) await RecordVault.current();
+        if (!dialog.open || active() !== profile || !Clinic.printable(v)) return;
+        printPermit = {v};
         window.print();
       } catch (err) {
         $("formError").textContent = err.message;
@@ -428,8 +433,7 @@
     };
   }
 
-  // Use only the pre-recorded Piper vocabulary for stored visits, regardless
-  // of the online voice chosen for the separate analysis workspace.
+  // Only pre-recorded audio for stored visits.
   async function playVisit(profile, v) {
     const button = $("listenVisit"), caption = $("visitCaption");
     if (button.dataset.playing) return dungDoc();
@@ -469,9 +473,16 @@
       sheet.textContent = "Mở một phiếu đã duyệt và chọn In bản đã duyệt.";
       return;
     }
-    const {code,v} = printPermit;
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4 · ĐÃ DUYỆT MÔ PHỎNG</b>
-      <h1>Phiếu xét nghiệm · ${code}</h1>${summary(v)}<div>${entry(v.decision)}</div>
+    const {v} = printPermit;
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.1 · ĐÃ DUYỆT MÔ PHỎNG</b>
+      <h1>Phiếu xét nghiệm · Bản ${v.revision}</h1>
+      <table><thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Tham chiếu</th><th>Đối chiếu</th></tr></thead>
+      <tbody>${v.items.map(k => {
+        const reference = k.ref?.text ?? (Number.isFinite(k.thap) ? k.thap+"–"+k.cao : "—");
+        const result = k.qual ?? (k.gt + " " + k.dv);
+        return `<tr><th>${thoat(displayCode(k.code))}</th><td>${thoat(result)}</td>
+          <td>${thoat(reference)}</td><td>${thoat(k.muc ? shortName[k.muc] : Lab.status[k.chieu])}</td></tr>`;
+      }).join("")}</tbody></table>
       <p>Chỉ dùng để nghiên cứu. Mã người duyệt chưa xác minh. Không dùng để chẩn đoán.</p>`;
     printPermit = null;
   });
@@ -500,7 +511,6 @@
 
   function stopAudio() {
     dungDoc();
-    if (dangNghe) { dangNghe.onresult = null; dangNghe.abort(); }
   }
 
   function navigate() {

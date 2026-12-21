@@ -1,85 +1,109 @@
 # -*- coding: utf-8 -*-
-"""Cau noi giua trang web va Ollama.
+"""Optional, loopback-only relay for the HealthInfo model demonstration."""
 
-Chrome chan mot trang https (vi du tren Vercel) goi vao localhost, tru khi may chu
-tra ve header Access-Control-Allow-Private-Network. Ollama khong tra header do, nen
-chay file nay lam trung gian:
-
-    python cau_noi.py
-
-Roi trong trang demo, o o "Dia chi Ollama" doi thanh  http://localhost:11435
-"""
+import http.client
 import http.server
 import json
-import socketserver
-import sys
-import urllib.error
-import urllib.request
+import re
+from urllib.parse import urlsplit
 
-CONG = 11435
-OLLAMA = "http://localhost:11434"
+PORT = 11435
+ORIGINS = {
+    "https://health-info-demo.vercel.app",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+}
+ROUTES = {("GET", "/api/tags"), ("POST", "/api/generate")}
+LIMIT = 128 * 1024
 
 
-class CauNoi(http.server.BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
+def valid_request(origin, host, method, path):
+    return (
+        origin in ORIGINS
+        and host == f"127.0.0.1:{PORT}"
+        and (method, path) in ROUTES
+        and urlsplit(path).path == path
+    )
 
-    def _cors(self):
-        o = self.headers.get("Origin", "*")
-        self.send_header("Access-Control-Allow-Origin", o)
-        self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        # header then chot: cho phep trang cong khai goi vao may noi bo
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Max-Age", "86400")
 
-    def do_OPTIONS(self):
-        self.send_response(204)
-        self._cors()
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+def generation(body):
+    obj = json.loads(body)
+    if not isinstance(obj, dict):
+        raise ValueError
+    model = obj.get("model")
+    prompt = obj.get("prompt")
+    if not isinstance(model, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,95}", model):
+        raise ValueError
+    if "cloud" in model.lower() or not isinstance(prompt, str) or not prompt:
+        raise ValueError
+    request = {
+        "model": model, "prompt": prompt, "stream": False,
+        "options": {"temperature": 0.2, "num_predict": 1200},
+    }
+    if obj.get("format") == "json":
+        request["format"] = "json"
+    return json.dumps(request).encode()
 
-    def _chuyen(self, than=None):
-        url = OLLAMA + self.path
-        req = urllib.request.Request(url, data=than, method=self.command)
-        if than is not None:
-            req.add_header("Content-Type", "application/json")
-        try:
-            with urllib.request.urlopen(req, timeout=600) as r:
-                data = r.read()
-                ma = r.status
-        except urllib.error.HTTPError as e:
-            data, ma = e.read(), e.code
-        except Exception as e:
-            data = json.dumps({"error": str(e)}).encode()
-            ma = 502
-        self.send_response(ma)
-        self._cors()
+
+class Relay(http.server.BaseHTTPRequestHandler):
+    timeout = 15
+
+    def _send(self, status, body=b"", allowed=False):
+        self.send_response(status)
+        if allowed:
+            self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+            self.send_header("Vary", "Origin")
+            if self.command == "OPTIONS":
+                self.send_header("Access-Control-Allow-Methods", self.headers["Access-Control-Request-Method"])
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(data)
+        self.wfile.write(body)
 
-    def do_GET(self):
-        self._chuyen()
+    def _handle(self):
+        method = self.command
+        if method == "OPTIONS":
+            method = self.headers.get("Access-Control-Request-Method")
+        if not valid_request(self.headers.get("Origin"), self.headers.get("Host"), method, self.path):
+            return self._send(403)
+        if self.command == "OPTIONS":
+            return self._send(204, allowed=True)
+        body = None
+        if method == "POST":
+            if self.headers.get_content_type() != "application/json" or "Transfer-Encoding" in self.headers:
+                return self._send(415)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= LIMIT:
+                    return self._send(413)
+                body = generation(self.rfile.read(size))
+            except (ValueError, RecursionError):
+                return self._send(400)
+        # No system HTTP proxy, redirect following or forwarded client headers.
+        conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=120)
+        try:
+            conn.request(method, self.path, body, {"Content-Type": "application/json"})
+            response = conn.getresponse()
+            data = response.read(2 * 1024 * 1024 + 1)
+            if response.status != 200 or len(data) > 2 * 1024 * 1024:
+                return self._send(502, allowed=True)
+            self._send(200, data, allowed=True)
+        except (OSError, http.client.HTTPException):
+            self._send(502, allowed=True)
+        finally:
+            conn.close()
 
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        self._chuyen(self.rfile.read(n))
+    do_GET = do_POST = do_OPTIONS = _handle
 
-    def log_message(self, fmt, *a):
-        sys.stdout.write("  %s\n" % (fmt % a))
-
-
-class May(socketserver.ThreadingTCPServer):
-    allow_reuse_address = True
-    daemon_threads = True
+    def log_message(self, *_):
+        pass
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
-    print("Cau noi dang chay tai  http://localhost:%d" % CONG)
-    print("Trong trang demo, doi o 'Dia chi Ollama' thanh dia chi tren.")
-    print("Nhan Ctrl+C de dung.")
-    with May(("127.0.0.1", CONG), CauNoi) as m:
-        m.serve_forever()
+    print(f"HealthInfo · 127.0.0.1:{PORT} · Ctrl+C de dung")
+    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Relay) as server:
+        server.serve_forever()

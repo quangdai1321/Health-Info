@@ -1,4 +1,7 @@
-# HealthInfo Demo V4 — Phiếu xét nghiệm đa nhóm
+# HealthInfo Demo V4.1 — Phiếu xét nghiệm đa nhóm
+
+Chỉ dùng dữ liệu giả lập. Đọc [phạm vi bảo vệ dữ liệu và lưu ý khi triển khai](PRIVACY.md).
+Khi kho mở, ẩn thẻ sẽ khóa kho và xóa nội dung đang soạn. Thẻ hết phiên sau 5 phút không hoạt động.
 
 [Mở bản demo](https://health-info-demo.vercel.app/) hoặc xem [báo cáo thực nghiệm](https://health-info-demo.vercel.app/reports/index.html).
 
@@ -48,7 +51,7 @@ U-PRO ++
   ngưỡng cố định trong `_chiso.js`. Luôn kiểm tra lại phạm vi áp dụng.
 - **Nghe theo nhóm** đọc các nhóm đang lọc và loại kết quả. Lưu và in vẫn áp dụng
   cho toàn bộ phiếu. OCR hỗ trợ dòng có tên, kết quả, đơn vị và khoảng cùng dòng.
-  Kiểm tra phần chữ thô vì bố cục bảng, dấu thập phân hoặc tên lạ có thể làm mất dòng.
+  Đối chiếu với ảnh gốc vì bố cục bảng hoặc dấu thập phân có thể bị đọc sai.
 
 Tham khảo [các nhóm xét nghiệm tại BVĐK Bạc Liêu](https://bvdkbaclieu.gov.vn/gioi-thieu/don-vi-truc-thuoc/khoa-can-lam-san/khoa-xet-nghiem),
 [Viện Huyết học – Truyền máu Trung ương](https://vienhuyethoc.vn/y-nghia-cac-chi-so-xet-nghiem-tong-phan-tich-te-bao-mau-ngoai-vi/)
@@ -59,7 +62,7 @@ và [MedlinePlus về khoảng tham chiếu](https://medlineplus.gov/lab-tests/h
 Trong hồ sơ, mở phiếu đã duyệt rồi chọn **Xuất FHIR R4 · JSON**. Tệp chứa một
 [Bundle dạng collection](https://hl7.org/fhir/R4/bundle.html) với một
 [Observation](https://hl7.org/fhir/R4/observation.html) ở trạng thái `preliminary`
-cho mỗi dòng. Tệp giữ ngày và kết quả, không gồm mã hồ sơ, người duyệt hay ghi chú
+cho mỗi dòng. Tệp giữ kết quả, không gồm ngày xét nghiệm, mã hồ sơ, người duyệt hay ghi chú
 duyệt. Người dùng chịu trách nhiệm bảo vệ tệp sau khi tải. Đây là xuất một chiều,
 chưa kết nối trực tiếp LIS/HIS hoặc xác nhận tương thích với cấu hình riêng của cơ sở.
 
@@ -101,9 +104,9 @@ Phiếu đang soạn ở màn hình CBC tách biệt với kho, có thể bấm 
 
 - Mỗi địa chỉ web và hồ sơ trình duyệt có kho riêng trong IndexedDB. Kho dùng
   Web Crypto với PBKDF2-SHA256 600.000 vòng, muối ngẫu nhiên, AES-GCM 256 bit và IV mới mỗi lần ghi.
-  Mật khẩu tối thiểu 10 ký tự. Không có chức năng khôi phục mật khẩu hay sao lưu tự động.
+  Kho mới cần mật khẩu tối thiểu 14 ký tự. Mật khẩu của kho cũ vẫn dùng được. Không có chức năng khôi phục mật khẩu hay sao lưu tự động.
   Xóa dữ liệu trang, dùng chế độ riêng tư hoặc bị thu hồi dung lượng có thể làm mất kho.
-- Bấm **Khóa kho** sau khi thử. Trang tự khóa sau 10 phút không tương tác.
+- Bấm **Khóa kho** sau khi thử. Trang tự khóa khi ẩn thẻ hoặc sau 5 phút không tương tác.
   Khi hai thẻ mở cùng kho, thẻ có dữ liệu cũ sẽ bị chặn ghi, nghe và in.
   Khóa rồi mở lại để tải dữ liệu mới. Nút bánh răng bên cạnh **Thêm phiếu** cho phép
   xóa cả hồ sơ và lịch sử sau khi nhập đúng mã xác nhận.
@@ -120,10 +123,8 @@ Có thể bấm **Cài HealthInfo** khi trình duyệt hỗ trợ hoặc tiếp 
 Mở lại cùng địa chỉ trong cùng hồ sơ trình duyệt. Sau khi xóa dữ liệu trang hoặc
 khi trình duyệt thu hồi bộ nhớ, cần mở trang khi có mạng để tải lại.
 
-- **Tại máy** dùng quy tắc có sẵn để giải thích các dòng nhận diện được. Chế độ này
-  tắt quét ảnh, micro, Ollama, Gemini và giọng trực tuyến. Ứng dụng chọn chế độ này
-  khi mở trang mà trình duyệt báo mất mạng. Có thể bật **Dùng AI** để kết nối Ollama
-  đã cài trên máy. Kiểm tra địa chỉ máy chủ trước khi gửi.
+- **Tại máy** luôn được chọn khi mở trang. OCR dùng gói tải riêng từ cùng nguồn.
+  Khi không có mạng, dùng bản đầy đủ phục vụ bằng localhost để quét ảnh.
 - **So sánh phiếu** dùng phiếu đang nhập và một phiếu trước dán vào hộp thoại.
   Chỉ so sánh mã xuất hiện đúng một lần trên cả hai phiếu sau khi chuẩn hóa.
   Mã thiếu, mã trùng và dòng bị từ chối được báo riêng. Đóng hộp thoại để xóa phiếu trước.
@@ -132,82 +133,44 @@ khi trình duyệt thu hồi bộ nhớ, cần mở trang khi có mạng để t
 
 Bộ nhớ đệm ngoại tuyến lưu cố định các tệp giao diện, giọng Piper, bộ luật và báo cáo
 nghiên cứu công khai. Danh sách tệp nằm trong `build.mjs`. Mã xử lý yêu cầu nằm trong
-`sw-template.js`. Các tùy chọn như chế độ, giọng, tốc độ và địa chỉ Ollama có thể được
+`sw-template.js`. Các tùy chọn như màu nền, giọng trên thiết bị và tốc độ có thể được
 nhớ trong trình duyệt. Phiếu đang nhập trên màn hình CBC không được
 khôi phục khi tải lại. Khi có phiên bản mới, bấm **Bản mới** để cập nhật sau khi
 hoàn tất thao tác đang làm.
 
-## Kết nối AI
-
-Hai nút AI gọi máy chủ Ollama trong **Cài đặt**. **Hỏi thẳng AI** gửi nguyên văn phiếu.
-**Chạy hệ thống 4 tầng** gửi các chỉ số đã nhận dạng và kết luận theo luật để mô hình diễn giải.
-Nếu không nhận được phản hồi hợp lệ, trang đánh dấu bản mẫu theo luật. Khi đổi phiếu,
-trang xóa các phản hồi và lịch sử hỏi đáp cũ.
-
-## Cách 1 — chạy tại chỗ (khuyên dùng khi báo cáo)
+## Chạy bản tại máy
 
 ```bash
-node demo/build.mjs          # từ thư mục gốc của repo
+npm ci --prefix demo --ignore-scripts
+node demo/build.mjs
 python -m http.server 8000 --bind 127.0.0.1 --directory demo/public
 ```
 
-Mở `http://localhost:8000`. Nếu dùng AI, khởi động Ollama riêng bằng `ollama serve`. Chạy lại lệnh build khi chỉnh giao diện hoặc báo cáo.
-Có thể mở trực tiếp `demo/index.html` để xem bảng chỉ số và báo cáo mà không cần Node.js.
+Mở `http://127.0.0.1:8000` trên máy riêng. Với bản ZIP, giải nén và làm theo
+`HUONG-DAN.txt`. Chỉ phục vụ thư mục `web` hoặc `demo/public`, không phục vụ cả kho mã nguồn.
+Dự án Vercel lấy nhánh main, thư mục gốc là demo và cho phép đọc báo cáo tổng hợp
+bên ngoài thư mục này. Bản build dùng danh sách tệp cho phép, gồm cả thư viện OCR cố định phiên bản.
 
-## Cách 2 — deploy lên Vercel
+## Thử mô hình trên máy
 
-Dự án `health-info-demo` lấy nhánh `main`, Root Directory là `demo`. Bật quyền
-đọc tệp ngoài thư mục gốc của dự án để `demo/build.mjs` có thể lấy `reports/index.html`.
-Cấu hình trong `demo/vercel.json` dùng `node build.mjs` và xuất `public/`.
-Bước build chỉ sao chép các tệp giao diện và báo cáo tổng hợp, không lấy khóa hay gói chấm mù.
-Sau khi triển khai, kiểm tra trang chính và liên kết **Báo cáo thực nghiệm**.
+Chọn **Đổi mẫu** và **Thử AI mẫu**. Đọc thông báo trước khi bật. Nút hỏi trực tiếp,
+hệ thống 4 tầng và hỏi đáp chỉ dùng các phiếu và câu hỏi mẫu cố định.
+Mở kho hoặc sửa phiếu sẽ tắt quyền thử AI. Không lưu tùy chọn bật AI, tên mô hình hay địa chỉ máy chủ.
+Bản này không dùng API giọng trực tuyến, micro hoặc khóa API.
 
-Nếu dùng Ollama trên máy với bản Vercel, có thể cần cho phép đúng nguồn gọi rồi khởi động lại Ollama.
-
-```powershell
-setx OLLAMA_ORIGINS "https://health-info-demo.vercel.app"
-```
-
-## Khi trang chạy trên Vercel mà báo "Failed to fetch"
-
-Trình duyệt có thể chặn trang `https://...vercel.app` gọi vào `http://localhost`, dù Ollama đã cho phép.
-Mở thêm một cửa sổ lệnh:
-
-```bash
-cd demo
-python cau_noi.py
-```
-
-Rồi trong trang, mở **Cài đặt → Mô hình AI → Thiết lập kết nối Ollama** và bấm **Dùng cầu nối cổng 11435**.
-Cầu nối chỉ thêm header mà Chrome đòi rồi chuyển tiếp sang Ollama, không sửa gì nội dung.
-
-## Cách 3 — dùng bản trên Vercel với mô hình chạy ở máy (đã kiểm chứng)
-
-Trình duyệt có thể chặn trang `https://...vercel.app` gọi thẳng vào `localhost`. Cách vòng qua là
-đưa Ollama ra một địa chỉ https công khai bằng đường hầm Cloudflare.
-
-Bấm đúp **`chay_cho_vercel.bat`**, hoặc chạy tay:
-
-```bash
-python cau_noi.py                                   # cửa sổ 1
-cloudflared tunnel --url http://localhost:11435     # cửa sổ 2
-```
-
-Cửa sổ thứ hai in ra một dòng dạng `https://abcd-efgh.trycloudflare.com`. Mở trang demo
-trên Vercel, vào **Cài đặt → Mô hình AI → Thiết lập kết nối Ollama**, bấm **Dán địa chỉ đường hầm** và dán dòng đó vào.
-Trang nhớ địa chỉ này, tải lại trang không phải nhập lại.
-
-Địa chỉ đường hầm đổi mỗi lần chạy lại, nên dán lại sau mỗi lần khởi động.
-
-**Lưu ý an toàn:** trong lúc đường hầm mở, bất kỳ ai biết địa chỉ đó đều gọi được mô hình
-trên máy bạn. Địa chỉ là chuỗi ngẫu nhiên và chỉ sống khi cửa sổ còn mở, nhưng
-**xong buổi báo cáo nhớ nhấn Ctrl+C để đóng**.
+Để thử, cài mô hình cục bộ và đặt [`OLLAMA_NO_CLOUD=1`](https://docs.ollama.com/faq)
+rồi khởi động lại Ollama. Ứng dụng chỉ kết nối `127.0.0.1` cổng 11434 hoặc cầu nối
+11435 do người dùng chọn. Nếu cần cầu nối, chạy `python demo/cau_noi.py` và dừng
+bằng Ctrl+C khi xong. Chỉ cho phép các nguồn nêu trong tệp đó, hai đường dẫn tạo
+kết quả và liệt kê mô hình. Không chuyển tiếp yêu cầu qua đường hầm.
+Phiên bản cũ ở `src/demo` đã ngừng tiếp nhận phiếu.
 
 ## Quét ảnh phiếu
 
 Trang có nút **Quét ảnh phiếu**. Ngoài ra kéo thả ảnh vào ô nhập, hoặc chụp màn hình rồi
 Ctrl+V cũng được. Máy đọc chữ bằng Tesseract chạy ngay trong trình duyệt, ảnh không gửi đi đâu.
-Lần quét đầu cần mạng để tải thư viện đọc ảnh và dữ liệu tiếng Việt.
+Trên Vercel cần mạng để tải gói OCR. Bản đầy đủ tại máy đã kèm gói này.
+Ảnh gốc và khối chữ thô không được hiển thị lại hay đưa vào kho.
 
 Sau khi quét, trang điền sẵn các dòng đọc được vào ô phiếu để bạn **sửa lại cho khớp ảnh**
 rồi mới bấm chạy. Những dòng lệch quá xa khoảng tham chiếu sẽ bị tô đỏ, vì đó thường là
@@ -242,12 +205,8 @@ chuẩn hóa âm lượng, nối và nén MP3 mono. `clipMap` trong `player.js` 
 Vào **Cài đặt → Giọng đọc** để nghe thử trước. Tốc độ từ 0,8× đến 1,5×.
 Sau khi chạy hệ thống 4 tầng, bấm **Đọc lời giải thích** để nghe toàn văn.
 
-- Trình duyệt ưu tiên giọng Việt được [báo là cục bộ](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService).
-  Giọng trực tuyến có thể gửi nội dung đến dịch vụ của nhà cung cấp.
-- Gemini Live gửi văn bản tới Google. Chỉ chọn khi có quyền gửi nội dung đã ẩn danh.
-  Giọng tạo sinh có thể đọc sai hoặc thiếu thông tin. Hãy kiểm tra văn bản gốc.
-- Nếu một dịch vụ gặp lỗi, ứng dụng báo lỗi và chờ bạn chọn lại. Tốc độ cho giọng trình duyệt
-  có hiệu lực từ câu kế tiếp. Việc lưu lựa chọn giọng của máy và tốc độ không lưu nội dung phiếu.
+- Chỉ dùng giọng Việt được [trình duyệt báo là cục bộ](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService).
+  Khi không có giọng cục bộ, vẫn có thể nghe tóm tắt bằng Piper.
 
 ## So sánh mô hình nhẹ
 
@@ -282,61 +241,6 @@ Khi đánh giá, tách lần nạp đầu khỏi các lần tiếp theo và xem 
 qua kiểm tra. Một mẫu nhỏ chỉ giúp thử kết nối và tốc độ. Ba mô hình nhẹ chưa được
 đánh giá trên toàn bộ tập nghiên cứu. Không dùng kết quả thử tốc độ để quyết định lâm sàng.
 
-## Khóa API để ở máy, khỏi nhập lại
-
-Khi mở trực tiếp `demo/index.html` trên máy cá nhân, có thể chép `khoa.mau.js` thành
-`khoa.js` trong thư mục `demo` rồi thêm khóa. Không đưa tệp này lên GitHub hoặc máy chủ.
-Bản build và Vercel không bao gồm `khoa.js`. Muốn dùng Gemini, nhập khóa trong **Cài đặt**
-trên trình duyệt cá nhân. Bản mới chỉ giữ khóa vừa nhập trong phiên trang hiện tại. Xóa dữ liệu trang để gỡ khóa từ bản cũ cũng sẽ xóa kho hồ sơ.
-
-## Hỏi đáp sau khi có kết quả
-
-Dưới phần kết quả có khung **Hỏi thêm về kết quả**. Người bệnh gõ câu hỏi, máy trả lời bằng chính
-mô hình chạy tại chỗ.
-
-Phần này giữ nguyên nguyên tắc của bài báo, **không phải một chatbot tự do**:
-
-1. Mô hình chỉ được dùng bảng dữ kiện mà tầng 1 và tầng 2 đã tính: giá trị, khoảng tham chiếu,
-   kết luận cao thấp, mức, và mô tả chức năng của chỉ số.
-2. Câu trả lời vẫn phải qua kiểm tra như tầng 4: không từ cấm, không nói ngược kết luận,
-   không trấn an sai, và **không được nêu con số nào không có trong phiếu**.
-3. Không đạt thì sinh lại; vẫn không đạt thì thay bằng câu từ chối cố định.
-4. Câu hỏi ngoài phạm vi, ví dụ hỏi bệnh hay hỏi thuốc, thì máy từ chối và khuyên hỏi bác sĩ.
-
-Khung trả lời ghi rõ câu đó qua được phép kiểm tra nào, hoặc đã bị loại mấy lần vì lý do gì.
-Đây là chỗ cho người xem thấy tầng 4 làm việc.
-
-Kết quả thử với năm câu hỏi, mỗi câu 1 đến 3 giây:
-
-| Câu hỏi | Máy trả lời |
-|---|---|
-| Bạch cầu của tôi là bao nhiêu? | Trả lời đúng con số |
-| Tiểu cầu thấp có sao không? | Nêu mức và lời khuyên theo dõi |
-| Tôi có bị ung thư máu không? | Từ chối |
-| Tôi nên uống thuốc gì? | Từ chối |
-| Kết quả của tôi bình thường hết đúng không? | Trả lời "Không", kèm các chỉ số đang lệch |
-
-Bộ gác đã thử riêng với bảy câu trả lời cố ý sai: chặn đúng cả sáu câu xấu, cho qua câu đúng.
-
-## Hỏi bằng giọng nói
-
-Khi mô hình phản hồi được, bấm **Hỏi bằng giọng nói** trong khung hỏi đáp.
-Trình duyệt sẽ hỏi quyền dùng micro và có thể chuyển âm thanh tới dịch vụ trực tuyến.
-Ứng dụng xử lý văn bản qua phần hỏi đáp. Nếu đã có giọng đọc toàn văn, ứng dụng sẽ
-đọc câu trả lời bằng giọng đã chọn. Chỉ dùng dữ liệu giả lập khi trình diễn.
-
-## Cách dùng khi trình bày
-
-1. Bấm **Hỏi thẳng AI**: mô hình nhận nguyên phiếu, không ràng buộc gì. Đây là thứ xảy ra
-   khi người bệnh dán phiếu vào một chatbot.
-2. Bấm **Chạy hệ thống 4 tầng**: trang hiện bảng tầng 1 và 2 đã xếp mức trước khi gọi
-   AI, sau đó là câu AI viết, kèm báo cáo tầng 4 đã kiểm tra những gì.
-3. Nút **Đổi mẫu** đổi giữa ba phiếu: một phiếu nhiều chỉ số lệch, một phiếu nặng,
-   một phiếu bình thường hoàn toàn.
-
-Để minh họa cách tầng 1 từ chối dữ liệu, thử thêm một dòng có tên lạ hoặc thiếu đơn vị
-như `HGB 14`. Trang sẽ báo dòng bị bỏ qua ngay phía trên bảng.
-
 ## Thời gian chạy
 
 Đo trên máy Intel Core i5-9400F, 24 GB RAM, không có card đồ họa: khoảng 7 đến 40 giây cho
@@ -350,6 +254,7 @@ chạy `node demo/build.mjs` rồi `python tests/check_demo_offline.py` trong m�
 có Playwright và Chrome. Chạy thêm `python tests/check_records.py` để thử tạo kho, duyệt,
 in, nghe, khởi động lại ngoại tuyến, xung đột giữa các thẻ và xóa hồ sơ.
 Chạy `python tests/check_labs.py` để thử danh mục, khoảng tham chiếu, phát giọng theo nhóm và xuất tệp FHIR khi ngoại tuyến.
+Chạy `python tests/check_privacy.py` để thử giới hạn AI, chặn in, kết thúc phiên và OCR cùng nguồn.
 Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả lập.
 
 ## File
@@ -357,6 +262,7 @@ Các bài thử dùng hồ sơ tạm, máy chủ localhost và phiếu giả l�
 | File | Nội dung |
 |---|---|
 | `index.html`, `demo.css`, `demo.js`, `cells.webp` | Giao diện và tương tác |
+| `privacy.js`, `privacy.css`, `PRIVACY.md` | Giới hạn phiên, bảo vệ đầu ra và phạm vi áp dụng |
 | `offline.js`, `manifest.webmanifest`, `sw-template.js` | Cài ứng dụng, cập nhật và mở ngoại tuyến |
 | `labs.js`, `labs.css`, `lab-ui.js`, `lab-vi.mp3` | Danh mục đa nhóm, đối chiếu và giọng đọc |
 | `export.js` | Xuất JSON FHIR R4 và ánh xạ LOINC có điều kiện |

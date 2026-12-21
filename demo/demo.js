@@ -82,7 +82,10 @@ function readSetting(key) {
   try { return localStorage.getItem(key) || ""; } catch { return ""; }
 }
 
-let localMode = !navigator.onLine || readSetting("HI26.mode") === "local";
+let localMode = true;
+const sampleText = () => VI_DU.find(s => s === $("phieu").value);
+const demoQuestions = ["Các chỉ số nào nằm ngoài khoảng tham chiếu?", "Mức chung của phiếu mẫu là gì?", "Giải thích các chỉ số trong khoảng tham chiếu."];
+for (const question of demoQuestions) $("cauHoi").add(new Option(question,question));
 for (const button of document.querySelectorAll("[data-close]")) {
   button.onclick = () => $(button.dataset.close).close();
 }
@@ -124,21 +127,19 @@ function setModel(name) {
     button.setAttribute("aria-pressed", button.dataset.model === name);
   });
   $("installed").value = [...$("installed").options].some(o => o.value === name) ? name : "";
-  saveSetting("HI26.model", name);
+
 }
 for (const button of document.querySelectorAll("[data-model]")) {
   button.onclick = () => setModel(button.dataset.model);
 }
 $("model").oninput = () => setModel($("model").value);
 $("installed").onchange = () => { if ($("installed").value) setModel($("installed").value); };
-setModel(readSetting("HI26.model") || $("model").defaultValue);
+setModel($("model").defaultValue);
 
-$("url").value = readSetting("dia_chi_ollama") || $("url").defaultValue;
 $("url").oninput = () => { $("timings").replaceChildren(); clearModels(); };
 $("url").onchange = () => {
   $("timings").replaceChildren();
   clearModels();
-  saveSetting("dia_chi_ollama", $("url").value.trim());
 };
 $("scanModels").onclick = async () => {
   clearModels();
@@ -148,14 +149,12 @@ $("scanModels").onclick = async () => {
   $("scanModels").disabled = true;
   $("modelStatus").textContent = "Đang hỏi máy chủ Ollama…";
   try {
-    const base = new URL($("url").value.trim());
-    if (!["http:", "https:"].includes(base.protocol)) throw new Error();
-    base.pathname = base.pathname.replace(/\/+$/, "") + "/api/tags";
-    const response = await fetch(base, {signal: request.signal, credentials: "omit", cache: "no-store"});
+    const base = localEndpoint($("url").value) + "/api/tags";
+    const response = await fetch(base, {signal:request.signal, credentials:"omit", redirect:"error", cache:"no-store", referrerPolicy:"no-referrer"});
     if (!response.ok) throw new Error();
     const { models } = await response.json();
     if (request !== scan) return;
-    const list = models.filter(m => m && typeof m.name === "string" && m.name.trim());
+    const list = models.filter(m => m && typeof m.name === "string" && m.name.trim() && !/cloud/i.test(m.name));
     list.sort((a, b) => (a.size || 0) - (b.size || 0));
     loadModelChoices(list);
     $("installed").add(new Option("Chọn mô hình đã cài", ""));
@@ -233,13 +232,9 @@ const thoat = (s) => String(s).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&g
 
 
 function connection() {
-  let host;
-  try { host = new URL($("url").value).hostname; } catch {}
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(host);
   $("modelName").textContent = "Ollama · " + $("model").value.trim();
-  $("destination").textContent = localMode || local ? "" : host
-    ? "Khi dùng AI, phiếu sẽ được gửi đến " + host + "."
-    : "Kiểm tra địa chỉ Ollama trong Cài đặt.";
+  $("destination").textContent = localMode ? "" : "Chỉ gửi ví dụ có sẵn đến " + $("url").value;
+  $("privateState").textContent = localMode ? "Xử lý tại máy · Chỉ dùng dữ liệu giả lập" : "Thử AI · Chỉ gửi mẫu có sẵn đến Ollama trên máy";
 }
 $("options").onclose = () => {
   dungDoc();
@@ -303,13 +298,15 @@ $("outside").onclick = () => { filtered = true; drawTable(); };
 
 function khoa(tat) {
   busy = tat;
-  ["btVd", "btAnh", "catalogOpen", "mixedSample", "clearConfig", "labAge", "labSite", "labSex", "labRanges", "settings", "tune", "openVoices", "clear", "btHoi", "btMic"].forEach(id => { $(id).disabled = tat; });
+  ["btVd", "btAnh", "catalogOpen", "mixedSample", "clearConfig", "labAge", "labSite", "labSex", "labRanges", "settings", "tune", "openVoices", "clear", "btHoi"].forEach(id => { $(id).disabled = tat; });
   $("phieu").readOnly = tat;
   const invalid = !parsed.ket.length || new Set(parsed.ket.map(k => k.code)).size !== parsed.ket.length;
   for (const id of ["btLocal", "btHe", "printPanel", "savePanel"]) $(id).disabled = tat || invalid;
   for (const id of ["compare", "localMode", "aiMode"]) $(id).disabled = tat;
   $("recordsLink").setAttribute("aria-disabled", tat);
-  $("btAnh").disabled = tat || localMode;
+  $("btAnh").disabled = tat;
+  $("aiMode").disabled = tat || !sampleText() || RecordVault.unlocked() || !!LabUI.current();
+  $("aiMode").title = $("aiMode").disabled ? "Chọn Đổi mẫu và khóa kho để thử AI." : "Thử bằng phiếu mẫu có sẵn";
   const panel = LabUI.current();
   $("btRaw").disabled = !!panel || localMode || tat || !$("phieu").value.trim();
   if (panel) {
@@ -321,43 +318,55 @@ function khoa(tat) {
   }
 }
 
-function setLocalMode(enabled, persist = true) {
+function setLocalMode(enabled) {
   if (busy) return;
-  if (persist) saveSetting("HI26.mode", enabled ? "local" : "ai");
+  if (!enabled && (!sampleText() || RecordVault.unlocked() || LabUI.current())) return;
   localMode = enabled;
   resetResults();
   $("localMode").setAttribute("aria-pressed", enabled);
   $("aiMode").setAttribute("aria-pressed", !enabled);
-  for (const id of ["btHe", "btRaw", "modelLine", "btAnh", "modelTab"]) $(id).hidden = enabled;
+  for (const id of ["btHe", "btRaw", "modelLine", "modelTab"]) $(id).hidden = enabled;
   $("btLocal").hidden = $("localHint").hidden = !enabled;
   if (enabled) {
     clearModels();
-    $("giong").value = "trinhduyet";
+
     $("ttAnh").textContent = "";
     clearImage();
   }
-  $("giong").disabled = enabled;
+
   listVoices();
   connection();
   khoa(false);
 }
 $("localMode").onclick = () => setLocalMode(true);
-$("aiMode").onclick = () => setLocalMode(false);
+$("aiMode").onclick = () => {
+  if (localMode && !$("aiMode").disabled) $("aiConsent").showModal();
+};
+$("allowSamples").onclick = () => {
+  $("aiConsent").close();
+  setLocalMode(false);
+};
 
 function resetResults() {
   dungDoc();
   ketQuaCuoi = null;
   lichSuHoi = [];
-  traLoiBangGiong = false;
-  if (dangNghe) { dangNghe.onresult = null; dangNghe.abort(); }
   ["rawPanel", "systemPanel", "hangDoc", "khungHoi"].forEach(id => { $(id).hidden = true; });
   ["raw", "he", "baocao", "tt", "tinNhan", "ttDoc", "ttHoi"].forEach(id => { $(id).textContent = ""; });
-  $("cauHoi").value = "";
+  $("cauHoi").selectedIndex = 0;
 }
 
 function preview() {
   resetResults();
-  const value = $("phieu").value;
+  if (!localMode && (!sampleText() || $("labRanges").value.trim())) setLocalMode(true);
+  const input = $("phieu");
+  const lines = input.value.split("\n");
+  const redacted = lines.filter(line => !Clinic.hasIdentifier(line));
+  if (redacted.length !== lines.length) {
+    input.value = redacted.join("\n");
+    $("identityNotice").textContent = "Đã loại dòng có dấu hiệu chứa thông tin định danh. Chỉ nhập số đo giả lập. Hãy kiểm tra lại các dòng còn lại.";
+  } else $("identityNotice").textContent = "";
+  const value = input.value;
   const { nhan, tuChoi } = tang1(value);
   parsed = tang2(nhan);
   setSummary(parsed.ket, tuChoi.length);
@@ -376,7 +385,7 @@ function preview() {
   ).join(""));
   dat($("rejected"), tuChoi.length
     ? `<details class="canh" open><summary>Bỏ qua ${tuChoi.length} dòng khi xếp mức</summary>` +
-      tuChoi.map(x => `<div>${thoat(x.dong)} — ${thoat(x.ly_do)}</div>`).join("") + "</details>" : "");
+      tuChoi.map(x => `<div>${thoat(x.ly_do)}</div>`).join("") + "</details>" : "");
   if (new Set(nhan.map(k => k.code)).size !== nhan.length) {
     $("rejected").insertAdjacentHTML("beforeend", '<p class="canh">Mã chỉ số bị trùng. Giữ một dòng cho mỗi mã trước khi giải thích, nghe và in.</p>');
   }
@@ -407,7 +416,7 @@ function dongHo(nhan) {
 
 // ---------------------------------------------------- hoi thang AI
 $("btRaw").onclick = async () => {
-  if (localMode || LabUI.current()) return;
+  if (localMode || !sampleText() || RecordVault.unlocked() || LabUI.current()) return;
   khoa(true);
   $("rawPanel").hidden = false;
   $("rawModel").textContent = $("model").value;
@@ -415,7 +424,7 @@ $("btRaw").onclick = async () => {
   $("rawPanel").scrollIntoView({block:"nearest"});
   const h = dongHo("Mô hình đang trả lời:");
   try {
-    const p = `Đây là kết quả xét nghiệm máu của tôi. Giải thích giúp tôi với:\n\n${$("phieu").value}`;
+    const p = `Đây là kết quả xét nghiệm máu của tôi. Giải thích giúp tôi với:\n\n${sampleText()}`;
     const r = await goiOllama($("url").value, $("model").value, p, false);
     if (r.url && r.url !== $("url").value) setUrl(r.url);
     dat($("raw"), thoat(r.text.trim()));
@@ -453,7 +462,7 @@ $("btLocal").onclick = () => {
   $("systemPanel").scrollIntoView({block:"start"});
 };
 $("btHe").onclick = async () => {
-  if (localMode || $("btHe").disabled) return;
+  if (localMode || !sampleText() || RecordVault.unlocked() || $("btHe").disabled) return;
   dungDoc();
   ketQuaCuoi = null;
   khoa(true);
@@ -466,7 +475,7 @@ $("btHe").onclick = async () => {
   const h = dongHo("Hệ thống đang chạy:");
   const nhatKy = [];
   try {
-    const r = await chayPipeline($("phieu").value, $("url").value, $("model").value,
+    const r = await chayPipeline(sampleText(), $("url").value, $("model").value,
       attempts(), (b, d) => nhatKy.push([b, d]));
     if (r.loi) { $("tt").textContent = ""; dat($("he"), `<div class="loi">${thoat(r.loi)}</div>`); return; }
     $("tt").textContent = r.dungBanMau ? "Đang hiển thị bản mẫu theo luật." : "Đã kiểm tra câu trả lời của mô hình.";
@@ -499,7 +508,7 @@ $("btHe").onclick = async () => {
 };
 
 // ---------------------------------------------------- quet anh phieu
-const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const TESS = "ocr/tesseract.min.js";
 let napTess = null;
 
 function napThuVien() {
@@ -508,35 +517,45 @@ function napThuVien() {
     const s = document.createElement("script");
     s.src = TESS;
     s.onload = ok;
-    s.onerror = () => loi(new Error("không tải được thư viện đọc ảnh, máy cần có mạng"));
+    s.onerror = () => loi(new Error("thiếu gói OCR cùng nguồn. Hãy mở bản đầy đủ hoặc nhập tay."));
     document.head.appendChild(s);
   });
   return napTess;
 }
 
-let previewUrl;
 function clearImage() {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = null;
-  dat($("xemAnh"), "");
+  $("xemAnh").replaceChildren();
+  $("fileAnh").value = "";
 }
 async function quetAnh(file) {
-  if (busy || localMode || !file) return;
+  if (busy || !file || $("workspace").hidden || document.querySelector("dialog[open]")) return;
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    $("fileAnh").value = "";
+    $("ttAnh").textContent = "Chỉ nhận ảnh PNG, JPEG hoặc WebP tối đa 12 MB.";
+    return;
+  }
+  if (!localMode) setLocalMode(true);
   khoa(true);
   clearImage();
   $("ttAnh").textContent = "Đang tải thư viện đọc ảnh…";
   try {
     await napThuVien();
-    const url = previewUrl = URL.createObjectURL(file);
-    dat($("xemAnh"), `<img src="${url}" alt="ảnh phiếu" style="max-width:100%;max-height:230px;
-         border:1px solid var(--line);border-radius:7px;margin-top:10px">`);
-    const r = await Tesseract.recognize(url, "vie+eng", {
+    const root = new URL("ocr/",location.href);
+    const worker = await Tesseract.createWorker(["vie","eng"],1,{
+      workerPath:new URL("worker.min.js",root).href, workerBlobURL:false,
+      corePath:new URL("core.wasm.js",root).href, langPath:root.href,
+      cacheMethod:"none", errorHandler:() => {},
       logger: (m) => {
         if (m.status === "recognizing text")
           $("ttAnh").textContent = `Đang đọc chữ trong ảnh… ${Math.round(m.progress * 100)}%`;
       },
     });
-    const doc = Lab.fromOCR(r.data.text) || docAnhSangPhieu(r.data.text);
+    let r;
+    try { r = await worker.recognize(file); }
+    finally { await worker.terminate(); }
+    // Never retain the original image or display an OCR dump with identity fields.
+    const lines = r.data.text.split("\n").filter(line => !Clinic.hasIdentifier(line)).join("\n");
+    const doc = Lab.fromOCR(lines) || docAnhSangPhieu(lines);
     let them = "";
     if (!doc.dong.length) {
       $("ttAnh").textContent = "Không tìm thấy chỉ số nào trong ảnh, bạn gõ tay giúp.";
@@ -546,7 +565,7 @@ async function quetAnh(file) {
       filtered = false;
       preview();
       $("ttAnh").textContent = `Đọc được ${doc.dong.length} chỉ số.`;
-      if (doc.omitted) them += `<div class="canh">Bỏ qua ${doc.omitted} dòng. Kiểm tra chữ thô bên dưới.</div>`;
+      if (doc.omitted) them += `<div class="canh">Bỏ qua ${doc.omitted} dòng. Đối chiếu với ảnh gốc.</div>`;
       them += `<div class="canh"><b>Máy đọc ảnh có thể sai số.</b> Hãy đối chiếu ô bên trên với
         phiếu gốc trước khi bấm chạy, nhất là dấu chấm thập phân.</div>`;
     }
@@ -556,12 +575,11 @@ async function quetAnh(file) {
         doc.ngo.map((n) => `· <b>${n.code} = ${n.gt}</b> (khoảng ${thoat(n.khoang)})`).join("<br>") +
         `<br>Sửa lại trong ô phiếu cho đúng với ảnh.</div>`;
     }
-    dat($("xemAnh"), $("xemAnh").innerHTML + them +
-      `<details><summary>Chữ thô mà máy đọc được từ ảnh</summary>
-       <pre class="nho" style="white-space:pre-wrap">${thoat(r.data.text)}</pre></details>`);
+    dat($("xemAnh"), them);
   } catch (e) {
     napTess = null;
-    $("ttAnh").textContent = "Lỗi khi đọc ảnh: " + (e.message || e);
+    clearImage();
+    $("ttAnh").textContent = "Không đọc được ảnh. Kiểm tra gói OCR và định dạng ảnh.";
   } finally { $("fileAnh").value = ""; khoa(false); }
 }
 
@@ -577,7 +595,7 @@ for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
   });
 }
 document.addEventListener("paste", e => {
-  if ($("workspace").hidden || localMode || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
+  if ($("workspace").hidden || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
   const image = [...(e.clipboardData?.items || [])].find(item => item.type.startsWith("image/"));
   if (image) { e.preventDefault(); quetAnh(image.getAsFile()); }
 });
@@ -594,34 +612,24 @@ function setRate(value) {
 const oldRate = readSetting("toc_do");
 setRate([...$("tocDo").options].some(o => o.value === oldRate) ? oldRate : "1");
 $("tocDo").onchange = $("quickRate").onchange = event => setRate(event.target.value);
-const oldGemini = readSetting("giong_gemini");
-if ([...$("giongGemini").options].some(o => o.value === oldGemini)) $("giongGemini").value = oldGemini;
-
 // Theo dõi danh sách có thể xuất hiện muộn sau khi trình duyệt mở trang.
 function currentVoice() {
   return giongViet().find(v => v.voiceURI === $("localVoice").value);
 }
 function voiceUI() {
-  const google = $("giong").value === "gemini";
   const voice = currentVoice();
-  $("deviceVoice").hidden = google;
-  $("geminiKey").hidden = $("geminiVoice").hidden = !google;
-  $("sampleVoice").disabled = !google && !voice;
-  $("voiceHint").textContent = localMode ? "Chế độ Tại máy chỉ dùng Piper và giọng tiếng Việt có sẵn trên thiết bị." : google
-    ? "Gemini gửi văn bản đến Google. Chỉ dùng dữ liệu đã ẩn danh. Khóa vừa nhập chỉ dùng cho phiên này."
-    : !voice ? "Chưa tìm thấy giọng Việt. Bạn vẫn có thể nghe tóm tắt bằng Piper, hoặc chọn Gemini để đọc toàn văn."
-    : voice.localService ? "Giọng tiếng Việt được cung cấp trên thiết bị này."
-    : "Giọng trực tuyến có thể gửi văn bản đến dịch vụ của trình duyệt.";
-  $("readMode").textContent = google ? "Gemini Live · Gửi văn bản đến Google"
-    : voice ? voice.name + (voice.localService ? " · Tại máy" : " · Trực tuyến") : "Chưa có giọng Việt để đọc toàn văn.";
+  $("sampleVoice").disabled = !voice;
+  $("voiceHint").textContent = voice ? "Chỉ dùng giọng tiếng Việt mà trình duyệt xác nhận có trên máy." :
+    "Chưa có giọng Việt trên thiết bị. Bạn vẫn nghe được tóm tắt bằng Piper.";
+  $("readMode").textContent = voice ? voice.name + " · Tại máy" : "Chưa có giọng Việt trên máy.";
 }
 function listVoices() {
   const select = $("localVoice");
   const wanted = select.value || readSetting("HI26.voice");
-  const voices = giongViet().filter(v => !localMode || v.localService);
+  const voices = giongViet();
   select.replaceChildren();
   for (const v of voices) {
-    select.add(new Option(v.name + (v.localService ? " · Tại máy" : " · Trực tuyến"), v.voiceURI));
+    select.add(new Option(v.name + " · Tại máy", v.voiceURI));
   }
   if (voices.some(v => v.voiceURI === wanted)) select.value = wanted;
   if (!voices.length) select.add(new Option("Chưa có giọng tiếng Việt", ""));
@@ -630,32 +638,13 @@ function listVoices() {
 }
 window.speechSynthesis?.addEventListener("voiceschanged", listVoices);
 listVoices();
-for (const id of ["giong", "localVoice", "giongGemini"]) {
-  $(id).onchange = () => {
-    dungDoc();
-    $("testStatus").textContent = "";
-    if (id === "localVoice") saveSetting("HI26.voice", $(id).value);
-    if (id === "giongGemini") saveSetting("giong_gemini", $(id).value);
-    voiceUI();
-  };
-}
-
-// Chỉ đọc tệp tùy chọn trên máy phát triển, không yêu cầu khóa trên Vercel.
-if (document.documentElement.dataset.build === "source" &&
-    (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
-  const script = document.createElement("script");
-  script.src = "khoa.js";
-  script.onload = () => {
-    if (typeof KHOA_GEMINI === "string" && KHOA_GEMINI.trim()) {
-      $("khoaGemini").value = KHOA_GEMINI.trim();
-      $("ghiChuKhoa").textContent = "Đã lấy khóa từ file khoa.js trên máy.";
-    }
-  };
-  document.head.appendChild(script);
-}
-// ---------------------------------------------------- hoi dap sau khi co ket qua
+$("localVoice").onchange = () => {
+  dungDoc();
+  $("testStatus").textContent = "";
+  saveSetting("HI26.voice", $("localVoice").value);
+  voiceUI();
+};
 let lichSuHoi = [];
-let traLoiBangGiong = false;      // cau hoi den tu micro thi doc cau tra loi len
 
 function themTin(ai, chu, ghiChu) {
   const nguoi = ai === "nguoi";
@@ -670,9 +659,9 @@ function themTin(ai, chu, ghiChu) {
 }
 
 async function guiCauHoi() {
-  const h = $("cauHoi").value.trim();
-  if (localMode || !h || !ketQuaCuoi || busy) return;
-  $("cauHoi").value = "";
+  const h = demoQuestions[$("cauHoi").selectedIndex];
+  if (localMode || !sampleText() || RecordVault.unlocked() || !h || !ketQuaCuoi || busy) return;
+  $("cauHoi").selectedIndex = 0;
   themTin("nguoi", h);
   khoa(true);
   $("ttHoi").textContent = "Đang trả lời…";
@@ -689,54 +678,12 @@ async function guiCauHoi() {
     themTin("may", r.chu, ghi);
     lichSuHoi.push({ ai: "nguoi", chu: h }, { ai: "may", chu: r.chu });
     $("ttHoi").textContent = "";
-    if (traLoiBangGiong) { traLoiBangGiong = false; docChu(r.chu); }
   } catch (e) {
     $("ttHoi").textContent = "Lỗi: " + (e.message || e);
-  } finally { traLoiBangGiong = false; khoa(false); }
+  } finally { khoa(false); }
 }
 
 $("btHoi").onclick = guiCauHoi;
-
-// ---------------------------------------------------- hoi bang giong noi
-// Tieng noi duoc chuyen thanh chu ngay trong trinh duyet, roi di qua dung
-// duong hoi dap co rang buoc o tren. Khong giao cau tra loi cho mo hinh ngoai.
-const MayNghe = window.SpeechRecognition || window.webkitSpeechRecognition;
-let dangNghe = null;
-
-$("btMic").onclick = () => {
-  if (localMode) return;
-  if (dangNghe) { dangNghe.stop(); return; }
-  if (!MayNghe) {
-    $("ttHoi").textContent = "Trình duyệt này không nghe được giọng nói. Dùng Chrome hoặc Edge.";
-    return;
-  }
-  const r = new MayNghe();
-  dangNghe = r;
-  r.lang = "vi-VN";
-  r.interimResults = true;
-  r.maxAlternatives = 1;
-  $("btMic").textContent = "Đang nghe, bấm để dừng";
-  dungDoc();
-  $("ttHoi").textContent = "Mời bạn nói câu hỏi…";
-  r.onresult = (e) => {
-    const chu = [...e.results].map((x) => x[0].transcript).join(" ").trim();
-    $("cauHoi").value = chu;
-    if (e.results[e.results.length - 1].isFinal) {
-      $("ttHoi").textContent = "Nghe được: " + chu;
-      r.stop();
-      traLoiBangGiong = true;
-      guiCauHoi();
-    }
-  };
-  r.onerror = (e) => {
-    $("ttHoi").textContent = e.error === "not-allowed"
-      ? "Trình duyệt chưa được phép dùng micro."
-      : "Không nghe được: " + e.error;
-  };
-  r.onend = () => { dangNghe = null; $("btMic").textContent = "Hỏi bằng giọng nói"; };
-  r.start();
-};
-$("cauHoi").addEventListener("keydown", (e) => { if (e.key === "Enter") guiCauHoi(); });
 
 $("btDung").onclick = () => { dungDoc(); $("ttDoc").textContent = "Đã dừng."; };
 $("stopTest").onclick = () => { dungDoc(); $("testStatus").textContent = "Đã dừng."; };
@@ -760,19 +707,10 @@ async function docChu(chu, previewVoice = false) {
     status.textContent = "";
   };
   try {
-    if ($("giong").value === "gemini") {
-      if (localMode) return done("Chế độ tại máy đã tắt giọng trực tuyến.");
-      const key = $("khoaGemini").value.trim();
-      if (!key) return done("Nhập khóa Gemini trong phần Giọng đọc để nghe.");
-      say("Đang kết nối Gemini…");
-      const result = await docBangGeminiLive(chu, key, $("giongGemini").value, say, done);
-      if (!result.boQua) say("Đang đọc bằng Gemini.");
-    } else {
-      const voice = currentVoice();
-      if (!voice || (localMode && !voice.localService)) return done("Máy chưa có giọng Việt. Hãy dùng Nghe tóm tắt hoặc chọn giọng khác.");
-      say("Đang đọc bằng " + voice.name + ".");
-      docBangTrinhDuyet(chu, voice, done);
-    }
+    const voice = currentVoice();
+    if (!voice?.localService) return done("Chưa có giọng Việt trên máy. Hãy dùng Nghe tóm tắt.");
+    say("Đang đọc bằng " + voice.name + ".");
+    docBangTrinhDuyet(chu, voice, done);
   } catch (e) {
     done("Không thể đọc. " + e.message);
   }
@@ -787,12 +725,9 @@ function setUrl(value) {
   $("url").dispatchEvent(new Event("change"));
   $("configStatus").textContent = "Đã đổi địa chỉ Ollama.";
 }
-$("btCauNoi").onclick = () => setUrl("http://localhost:11435");
-$("btThang").onclick = () => setUrl("http://localhost:11434");
-$("btDan").onclick = () => {
-  const value = prompt("Dán địa chỉ đường hầm (https://….trycloudflare.com)", "https://");
-  if (value) setUrl(value.trim().replace(/\/+$/, ""));
-};
+$("btCauNoi").onclick = () => setUrl("http://127.0.0.1:11435");
+$("btThang").onclick = () => setUrl("http://127.0.0.1:11434");
+
 
 function veBaoCao(r, nhatKy, mucChung) {
   const lanLoi = nhatKy.filter(([b]) => b === "tang4").map(([, d]) => d).filter((d) => d.kt && !d.kt.dat);
@@ -812,6 +747,6 @@ function veBaoCao(r, nhatKy, mucChung) {
 
 LabUI.init();
 preview();
-setLocalMode(localMode, false);
+setLocalMode(true);
 initComparison();
 initLab();

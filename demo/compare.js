@@ -93,9 +93,15 @@ function initComparison() {
 
   // Build a dedicated print view from recognized items only. Never print the
   // raw text, images, model responses, speech keys or connection details.
+  let approvedPrint = false;
   window.addEventListener("beforeprint", () => {
     const sheet = $("printSheet");
     if ($("records").hidden === false || $("recDialog").open) return;
+    if (!approvedPrint) {
+      sheet.textContent = "Dùng nút in trong ứng dụng và xác nhận trước khi in.";
+      return;
+    }
+    approvedPrint = false;
     const comparing = dialog.open && pair;
     const title = comparing ? "So sánh hai phiếu" : LabUI.current() ? "Phiếu xét nghiệm đa nhóm" : "Bảng chỉ số công thức máu";
     let body;
@@ -112,9 +118,13 @@ function initComparison() {
           <td>${Number(k.gt.toPrecision(12))} ${thoat(k.dv)}</td><td>${k.thap}–${k.cao}</td>
           <td>${shortName[k.muc]}</td></tr>`).join("")}</tbody></table>`;
     } else body = "<p>Kiểm tra dữ liệu và các mã trùng trước khi in.</p>";
-    sheet.innerHTML = `<b>HealthInfo · DEMO V4 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
+    sheet.innerHTML = `<b>HealthInfo · DEMO V4.1 · BẢN NHÁP CHƯA DUYỆT</b><h1>${title}</h1>${body}
       <p>Bản minh họa nghiên cứu. Không dùng để chẩn đoán. Đối chiếu với phiếu xét nghiệm gốc.</p>`;
   });
   window.addEventListener("afterprint", () => $("printSheet").replaceChildren());
-  $("printPanel").onclick = $("printPair").onclick = () => window.print();
+  $("printPanel").onclick = $("printPair").onclick = () => {
+    if (!Privacy.allowOutput("Bản in")) return;
+    approvedPrint = true;
+    try { window.print(); } finally { approvedPrint = false; }
+  };
 }

@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright
 
-from check_demo_offline import PUBLIC, StaticSite
+from check_demo_offline import PUBLIC, StaticSite, wait_js, print_preview
 
 PASSWORD = "synthetic-only-2026"
 
@@ -71,16 +71,9 @@ def workflow(page):
     page.click('button[value="approve"]')
     page.wait_for_selector(".state-approved")
     page.click("#visits button")
-    page.evaluate("""() => { window.print = () => {
-        dispatchEvent(new Event('beforeprint'));
-        window.printed = document.getElementById('printSheet').textContent;
-        dispatchEvent(new Event('afterprint'));
-    }; }""")
-    page.click("#printApproved")
-    page.wait_for_function("!!window.printed")
-    printed = page.evaluate("window.printed")
-    assert all(s in printed for s in ["PK-204", "BS-02", "142 g/L", "ĐÃ DUYỆT"])
-    assert all(s not in printed for s in ["14.6 g/dL", "BS-01", "Kiểm tra đơn vị"])
+    printed = print_preview(page, "#printApproved")
+    assert all(s in printed for s in ["142 g/L", "ĐÃ DUYỆT"])
+    assert all(s not in printed for s in ["PK-204", "BS-02", "14.6 g/dL", "BS-01", "Kiểm tra đơn vị"])
     assert page.text_content("#printSheet") == ""
     page.click("#recClose")
     page.click("#vaultAction")
@@ -120,7 +113,7 @@ def offline_checks(ctx, url):
         page.wait_for_selector("#printApproved")
     first.bring_to_front()
     first.click("#listenVisit")
-    first.wait_for_function("dangDoc && dangDoc.currentTime > 0.05")
+    wait_js(first, "dangDoc && dangDoc.currentTime > 0.05")
     first.click("#listenVisit")
     assert first.evaluate("dangDoc === null")
     first.fill("#reviewer", "BS-03")
@@ -134,7 +127,7 @@ def offline_checks(ctx, url):
     second.fill("#reviewer", "BS-04")
     second.fill("#reviewNote", "Ghi từ thẻ cũ")
     second.click('button[value="revoke"]')
-    second.wait_for_function("!document.querySelector('#recButtons button').disabled")
+    wait_js(second, "!document.querySelector('#recButtons button').disabled")
     assert "thẻ khác" in second.inner_text("#formError")
     second.click("#recClose")
     second.click("#vaultAction")
@@ -143,12 +136,12 @@ def offline_checks(ctx, url):
     second.click("#visits button")
     assert "BS-03" in second.inner_text("#recFields")
     assert "BS-04" not in second.text_content("#recFields")
-    # Simulate a browser that suspended timers while the record was open.
+    # Simulate a background tab, even in Chrome's always-visible headless windows.
     second.evaluate("""() => {
-        const now = Date.now;
-        Date.now = () => now() + 601000;
+        Object.defineProperty(document, "hidden", {configurable:true,value:true});
         document.dispatchEvent(new Event('visibilitychange'));
-        Date.now = now;
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
     }""")
     assert not second.is_visible("#recDialog")
     assert "PK-204" not in second.text_content("#records")

@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from time import monotonic
 
 from playwright.sync_api import sync_playwright
 
@@ -15,6 +16,27 @@ class StaticSite(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+def wait_js(page, expression, timeout=8):
+    # Check state without enabling unsafe-eval in the page policy.
+    start = monotonic()
+    while not page.evaluate(expression):
+        if monotonic() - start > timeout:
+            raise AssertionError(expression)
+        page.wait_for_timeout(60)
+
+
+def print_preview(page, button):
+    page.evaluate("""() => {window.print = () => {
+        dispatchEvent(new Event('beforeprint'));
+        window.printed = document.getElementById('printSheet').textContent;
+        dispatchEvent(new Event('afterprint'));
+    };}""")
+    page.once("dialog", lambda d: d.accept())
+    page.click(button)
+    wait_js(page, "!!window.printed")
+    return page.evaluate("window.printed")
 
 
 def check():
@@ -55,7 +77,7 @@ def check():
             assert page.is_visible("#btLocal") and page.is_hidden("#btRaw")
             assert "TEST_INPUT" not in page.input_value("#phieu")
             page.click("#listen")
-            page.wait_for_function("dangDoc && dangDoc.currentTime > 0.05")
+            wait_js(page, "dangDoc && dangDoc.currentTime > 0.05")
             page.click("#halt")
             page.click("#btLocal")
             assert "WBC" in page.inner_text("#he")
@@ -63,14 +85,13 @@ def check():
             page.click("#compare")
             page.fill("#previous", "HGB 14.6 g/dL")
             assert "-0.4" in page.inner_text("#pairTable")
-            page.emulate_media(media="print")
             page.evaluate("dispatchEvent(new Event('beforeprint'))")
-            assert "-0.4" in page.inner_text("body")
-            assert "TEST_INPUT" not in page.inner_text("body")
+            assert "-0.4" not in page.text_content("#printSheet")
             page.evaluate("dispatchEvent(new Event('afterprint'))")
-            page.emulate_media(media="screen")
+            printed = print_preview(page, "#printPair")
+            assert "-0.4" in printed and "TEST_INPUT" not in printed
             page.keyboard.press("Escape")
-            page.wait_for_function("document.getElementById('previous').value === ''")
+            wait_js(page, "document.getElementById('previous').value === ''")
             with page.expect_popup() as report:
                 page.click("nav a[target]")
             report.value.wait_for_selector("#download:enabled")

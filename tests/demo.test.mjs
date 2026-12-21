@@ -21,14 +21,23 @@ test("Bảng tổng quan chỉ xếp mức các dòng đã nhận và quy đổi
   assert.deepEqual(Array.from(ket, k => k.muc), ["trong_khoang", "theo_doi", "kham_som"]);
 });
 
-test("Địa chỉ mới thay thế máy chủ đã kết nối trước đó", async () => {
+test("Chỉ cho phép đúng cổng Ollama trên máy, không chuyển hướng hoặc tự đổi cổng", async () => {
   const calls = [];
-  const api = pipeline(async url => {
+  const api = pipeline(async (url,opts) => {
     calls.push(url);
-    return { ok: true, json: async () => ({ response: "OK" }) };
+    assert.equal(opts.redirect,"error");
+    assert.equal(opts.credentials,"omit");
+    assert.equal(opts.cache,"no-store");
+    throw new Error("offline");
   });
-  for (const host of ["first", "next"]) await api.goiOllama("https://" + host + ".invalid", "model", "", false);
-  assert.deepEqual(calls, ["https://first.invalid/api/generate", "https://next.invalid/api/generate"]);
+  for (const host of ["https://remote.invalid","http://127.0.0.1:11434/extra",
+    "http://localhost:8000","http://localhost:11434?key","http://localhost:11434@remote.invalid"]) {
+    await assert.rejects(api.goiOllama(host,"model","",false),/trên máy/);
+  }
+  await assert.rejects(api.goiOllama("http://127.0.0.1:11434","demo:cloud","",false),/mô hình/);
+  assert.equal(calls.length,0);
+  await assert.rejects(api.goiOllama("http://localhost:11434","model","",false),/offline/);
+  assert.deepEqual(calls,["http://127.0.0.1:11434/api/generate"]);
 });
 
 test("Phân biệt mất kết nối và lỗi định dạng khi hiển thị bản mẫu", async () => {
@@ -37,7 +46,7 @@ test("Phân biệt mất kết nối và lỗi định dạng khi hiển thị b
       if (!received) throw new Error("offline");
       return { ok: true, json: async () => ({ response: "null" }) };
     });
-    const result = await api.chayPipeline("WBC 7 G/L", "https://mock.invalid", "model", 1, () => {});
+    const result = await api.chayPipeline("WBC 7 G/L", "http://127.0.0.1:11434", "model", 1, () => {});
     assert.equal(result.dungBanMau, true);
     assert.equal(result.coPhanHoi, received);
     assert.equal(result.out.items[0].code, "WBC");
@@ -50,7 +59,7 @@ test("Chuẩn hóa mã từ mô hình trước khi ghép lời giải thích v�
     closing: "Trong khoảng tham chiếu.",
   });
   const api = pipeline(async () => ({ ok: true, json: async () => ({ response }) }));
-  const result = await api.chayPipeline("NEUT% 50 %", "https://mock.invalid", "model", 1, () => {});
+  const result = await api.chayPipeline("NEUT% 50 %", "http://127.0.0.1:11434", "model", 1, () => {});
   assert.equal(result.dungBanMau, false);
   assert.equal(result.out.items[0].code, result.kq.ket[0].code);
 });
@@ -97,8 +106,8 @@ test("Gói âm thanh có phân đoạn liên tục và ghép đúng độ dài W
   assert.ok(readFileSync(new URL("../demo/piper-vi.mp3", import.meta.url)).length < 500000);
 });
 
-test("Ưu tiên giọng Việt trên thiết bị trước giọng trực tuyến", () => {
-  assert.deepEqual(Array.from(voiceEngine().giongViet(), v => v.name), ["local", "remote"]);
+test("Loại giọng trực tuyến khỏi danh sách giọng đọc", () => {
+  assert.deepEqual(Array.from(voiceEngine().giongViet(), v => v.name), ["local"]);
 });
 
 function clinic(fetch) {
@@ -147,7 +156,7 @@ test("So sánh mô hình theo ba phiếu cố định và chỉ đề xuất mô
     return {ok:true, json: async () => ({response})};
   };
   const {compareModels, labWinner} = clinic(fetch);
-  const rows = await compareModels(["invalid","valid"],"https://example.invalid",new AbortController().signal, () => {});
+  const rows = await compareModels(["invalid","valid"],"http://127.0.0.1:11434",new AbortController().signal, () => {});
   assert.deepEqual(calls, ["invalid","invalid","invalid","valid","valid","valid"]);
   assert.equal(rows[0].passed,0);
   assert.equal(rows[1].passed,3);
@@ -344,7 +353,7 @@ test("Phiếu đa nhóm qua duyệt, giữ giá trị định tính, xuất FHIR
   assert.equal(fhir.entry[2].resource.code.coding.length,1);
   assert.equal(LabExport.bundle(v,"blood").entry[2].resource.code.coding[1].code,"4548-4");
   assert.ok(LabExport.bundle(v,"").entry.every(e => e.resource.code.coding.length === 1));
-  assert.doesNotMatch(JSON.stringify(fhir),/PK-002|BS-02/);
+  assert.doesNotMatch(JSON.stringify(fhir),/PK-002|BS-02|2025-05-20|effectiveDateTime/);
   const rows = v.items.map(Lab.lineFor).join("\n");
   assert.equal(Lab.parse(rows,{confirmed:true}).items[0].ref.low,4);
   Clinic.transition(v,"revoke",{...reviewer,note:"Kiểm tra"});
@@ -357,4 +366,18 @@ test("OCR giữ tên và khoảng trên dòng đa nhóm, không lấy ngày hay 
   assert.equal(parsed.omitted,1);
   assert.equal(Lab.parse(parsed.dong.join("\n")).items.length,3);
   assert.equal(Lab.fromOCR("WBC 7.8 G/L"),null);
+});
+
+test("Chặn một số định danh phổ biến trong mã, phiếu và ghi chú duyệt", () => {
+  const api = recordOperations();
+  const p = api.createProfile([],"PK-101");
+  assert.throws(() => api.cleanId("PK-010203040506"));
+  for (const line of ["Họ và tên: TEST","Địa chỉ: PLACEHOLDER","0901 234 567","test@sample.invalid","CCCD: 010203040506"]) {
+    assert.equal(api.hasIdentifier(line),true,line);
+    assert.throws(() => api.save(p,{...panel,text:panel.text+"\n"+line}),/định danh/);
+  }
+  const visit = api.save(p,{...panel, submit:true});
+  assert.throws(() => api.transition(visit,"approve",{...reviewer,note:"test@sample.invalid"}),/định danh/);
+  assert.equal(visit.status,"pending");
+  assert.equal(api.hasIdentifier("HGB 14.6 g/dL"),false);
 });

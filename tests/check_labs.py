@@ -6,7 +6,7 @@ import json
 
 from playwright.sync_api import sync_playwright
 
-from check_demo_offline import PUBLIC, StaticSite
+from check_demo_offline import PUBLIC, StaticSite, wait_js, print_preview
 
 
 def check_panel(page):
@@ -29,12 +29,13 @@ def check_panel(page):
     page.select_option("#labFilter", "liver")
     assert page.locator("#labItems details").count() == 2
     page.click("#labListen")
-    page.wait_for_function("dangDoc && dangDoc.currentTime > 0.1")
+    wait_js(page, "dangDoc && dangDoc.currentTime > 0.1")
     page.click("#labListen")
     assert page.evaluate("dangDoc === null")
     page.evaluate("dispatchEvent(new Event('beforeprint'))")
-    assert "U-NIT" in page.text_content("#printSheet")
+    assert "U-NIT" not in page.text_content("#printSheet")
     page.evaluate("dispatchEvent(new Event('afterprint'))")
+    assert "U-NIT" in print_preview(page, "#printPanel")
     page.click("#compare")
     page.fill("#previous", "GLU 4.9 mmol/L\nU-NIT Dương tính\nCREA 0.9 mg/dL")
     assert "+0.4" in page.inner_text("#pairTable")
@@ -55,14 +56,17 @@ def check_panel(page):
     page.wait_for_selector("#visits .state-approved")
     page.click("#visits button")
     page.click("#listenVisit")
-    page.wait_for_function("dangDoc && dangDoc.currentTime > 0.1")
+    wait_js(page, "dangDoc && dangDoc.currentTime > 0.1")
     page.click("#listenVisit")
     page.locator("#recFields summary").filter(has_text="FHIR").click()
     page.select_option("#fhirSpecimen", "plasma")
+    page.click("#exportFHIR")  # auto-dismiss confirmation
+    assert not page.inner_text("#exportMsg")
+    page.once("dialog", lambda d: d.accept())
     with page.expect_download() as downloaded:
         page.click("#exportFHIR")
     data = Path(downloaded.value.path()).read_text(encoding="utf-8")
-    for marker in ["LAB-456", "BS-MAU", "NO-EXPORT"]:
+    for marker in ["LAB-456", "BS-MAU", "NO-EXPORT", "effectiveDateTime"]:
         assert marker not in data
     bundle = json.loads(data)
     assert bundle["type"] == "collection" and len(bundle["entry"]) == 8

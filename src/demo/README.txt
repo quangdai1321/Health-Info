@@ -1,5 +1,2 @@
-Trang demo nay la ban sao cua thu muc demo/ o goc repo.
-Dat o day de khi Vercel lay Root Directory = src thi:
-  /        -> trang slide trinh bay (src/index.html)
-  /demo/   -> trang demo goi mo hinh tren may
-Sua thi sua o demo/ roi chep lai sang day.
+Thu muc nay chi tro toi https://health-info-demo.vercel.app/
+Xem huong dan chay tai may o ../../demo/README.md. Khong dung khoa API hay duong ham.

@@ -209,36 +209,27 @@ Mức chung của cả phiếu: ${TEN_MUC[kq.nhanPhieu]}.
 Câu "closing" nhắc lại mức chung đó, không được nói mọi thứ đều bình thường nếu mức chung khác Bình thường.`;
 }
 
-/* Neu goi thang vao Ollama that bai, thu lai qua cau noi o cong ben canh.
-   Chrome chan trang https goi vao localhost, cau noi them header de duoc phep. */
-let ketNoiGanNhat = null;
-
-function diaChiThay(url) {
-  if (url.includes(":11434")) return url.replace(":11434", ":11435");
-  if (url.includes(":11435")) return url.replace(":11435", ":11434");
-  return null;
+// Only a user-selected loopback endpoint. Never retry on another service.
+function localEndpoint(url) {
+  if (!/^http:\/\/(?:127\.0\.0\.1|localhost):1143[45]\/?$/.test(url)) {
+    throw new Error("Chỉ kết nối Ollama trên máy này.");
+  }
+  return url.replace("localhost","127.0.0.1").replace(/\/$/,"");
 }
 
 async function goiOllama(url, model, prompt, json = true) {
-  // Khi người dùng đổi máy chủ, tuyệt đối không gửi phiếu về máy chủ cũ.
-  const ds = [ketNoiGanNhat?.requested === url ? ketNoiGanNhat.actual : url];
-  const alt = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):1143[45]\/?$/i.test(ds[0]) ? diaChiThay(ds[0]) : null;
-  if (alt) ds.push(alt);
-  let loiCuoi = null;
-  for (const u of ds) {
-    try {
-      const r = await goiMot(u, model, prompt, json);
-      ketNoiGanNhat = { requested: url, actual: u };
-      return { ...r, url: u };
-    } catch (e) { loiCuoi = e; }
-  }
-  throw loiCuoi;
+  const result = await goiMot(url,model,prompt,json);
+  return {...result,url};
 }
 
 async function goiMot(url, model, prompt, json = true, signal) {
+  if (typeof localMode !== "undefined" && localMode) throw new Error("Chưa bật thử AI.");
+  if (!model || !/^[a-z0-9][a-z0-9_.:/-]{0,95}$/i.test(model) || /cloud/i.test(model)) {
+    throw new Error("Chỉ thử mô hình cài trên máy.");
+  }
   const t0 = performance.now();
-  const r = await fetch(`${url.replace(/\/+$/, "")}/api/generate`, {
-    method: "POST", signal,
+  const r = await fetch(`${localEndpoint(url)}/api/generate`, {
+    method: "POST", signal, credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model, prompt, stream: false,

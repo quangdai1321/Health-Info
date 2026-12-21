@@ -2,21 +2,22 @@
 <html lang="vi" data-build="source" data-rules="CBC-v3" data-labs="LAB-v4">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' http://127.0.0.1:11434 http://127.0.0.1:11435">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#192a48">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>HealthInfo V4 · Phiếu xét nghiệm</title>
+  <title>HealthInfo V4.1 · Phiếu xét nghiệm</title>
   <meta name="description" content="Tra cứu 200 chỉ số, đối chiếu phiếu theo nhóm và xem lịch sử xét nghiệm tại máy.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e52351' d='M16 1Q3 15 3 19a13 13 0 0 0 26 0Q29 15 16 1'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 20h8l3-6 4 11 3-7 2 2h6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="demo.css">
   <link rel="stylesheet" href="records.css">
   <link rel="stylesheet" href="labs.css">
-  <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem("HI26.theme") || "light"; } catch {}
-  </script>
+  <link rel="stylesheet" href="privacy.css">
+  <script src="privacy.js"></script>
 </head>
-<body>
+<body spellcheck="false" translate="no">
 <header>
   <div class="wrap row">
     <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="blood" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff727c"/><stop offset="1" stop-color="#d91043"/></linearGradient></defs><path fill="url(#blood)" d="M18.7 2.3a1.8 1.8 0 0 1 2.6 0C26 8 37 18 37 25a17 17 0 1 1-34 0C3 18 14 8 18.7 2.3Z"/><path d="M4 25h9l4-8.5 5.5 16 4-11L29 25h8" stroke="white" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>HealthInfo</div>
@@ -35,10 +36,37 @@
     </div>
   </div>
 </header>
+<div class="wrap" id="privateBar">
+  <div class="row">
+    <button id="privacyButton" class="quiet" aria-haspopup="dialog"><i data-icon="shield"></i>Quyền riêng tư</button>
+    <small id="privateState">Xử lý tại máy · Chỉ dùng dữ liệu giả lập</small>
+    <button id="quickExit"><i data-icon="lock"></i>Kết thúc phiên</button>
+  </div>
+</div>
+<dialog id="privacyInfo" aria-labelledby="privacyTitle">
+  <div class="row heading"><h2 id="privacyTitle"><i data-icon="shield"></i>Quyền riêng tư</h2>
+    <button class="icon" data-close="privacyInfo" aria-label="Đóng"><i data-icon="close"></i></button></div>
+  <p class="rec-tip">Chỉ dùng dữ liệu giả lập. Kết quả xét nghiệm có thể là dữ liệu cá nhân nhạy cảm kể cả khi đã thay tên bằng mã.</p>
+  <h3>Xử lý trên máy</h3>
+  <p>Phiếu nhập, ảnh, lời giải thích và âm thanh được xử lý trong trình duyệt. Trang web tải tệp ứng dụng và gói quét ảnh từ cùng máy chủ. Máy chủ có thể nhận địa chỉ IP và thông tin truy cập. Để tránh truy cập web, dùng gói chạy tại máy.</p>
+  <p>Chế độ thử Ollama chỉ dùng các phiếu và câu hỏi có sẵn. Ứng dụng không gửi phiếu bạn nhập, ảnh hay hồ sơ trong kho tới mô hình.</p>
+  <h3>Lưu và xóa</h3>
+  <p>Phiên thử giữ dữ liệu tạm. Nút Kết thúc phiên xóa nội dung đang nhập, khóa kho trên thẻ này và tải lại trang. Sau 5 phút không hoạt động, trang tự kết thúc phiên. Dữ liệu chưa lưu sẽ mất.</p>
+  <p>Khi kho đang mở, ẩn thẻ sẽ khóa kho và xóa phiếu đang soạn. Kho có mật khẩu giữ hồ sơ mã hóa trong trình duyệt này cho tới khi xóa hoặc mất bộ nhớ trang. Mở Hồ sơ, chọn mã rồi bấm bánh răng để xóa từng hồ sơ. Bản in và tệp tải về nằm ngoài kho. Dùng tai nghe ở nơi có người khác.</p>
+  <div class="row"><button id="endSession" class="danger"><i data-icon="trash"></i>Kết thúc phiên</button>
+    <button class="primary" data-close="privacyInfo">Đã hiểu</button></div>
+</dialog>
+<dialog id="aiConsent" aria-labelledby="aiTitle">
+  <h2 id="aiTitle"><i data-icon="cpu"></i>Thử AI với phiếu mẫu</h2>
+  <p>Chỉ các ví dụ có sẵn và câu hỏi mẫu được gửi tới Ollama trên máy này. Máy chủ mô hình có thể lưu nhật ký. Hãy tắt tính năng đám mây của Ollama trước khi thử.</p>
+  <p>Quyền thử AI hết khi bạn đổi sang phiếu tự nhập, mở kho, chọn Tại máy hoặc tải lại trang.</p>
+  <div class="row"><button data-close="aiConsent">Hủy</button><button id="allowSamples" class="primary">Bật với phiếu mẫu</button></div>
+</dialog>
+
 <main id="workspace" class="wrap">
   <section class="hero">
     <img src="cells.webp" class="cells" alt="" width="1456" height="490">
-    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4</div>
+    <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.1</div>
     <h1>Đọc phiếu xét&nbsp;nghiệm</h1>
     <p>200 chỉ số · 18 nhóm xét nghiệm · Đọc tóm tắt bằng tiếng Việt</p>
   </section>
@@ -60,6 +88,7 @@
           <button class="quiet" id="clear"><i data-icon="trash"></i>Xóa hết</button>
         </div>
       </div>
+      <p id="identityNotice" role="alert"></p>
       <div class="lab-links">
         <button id="catalogOpen"><i data-icon="layers"></i>Danh mục <b>200</b></button>
         <button id="mixedSample"><i data-icon="file"></i>Mẫu đa nhóm</button>
@@ -80,22 +109,22 @@
       </details>
       <button id="btAnh" aria-describedby="ttAnh">
         <i data-icon="scan"></i>
-        <span>Quét ảnh phiếu<small>Kéo thả ảnh hoặc dán bằng Ctrl + V</small></span>
+        <span>Quét ảnh phiếu<small>Xử lý tại máy · Chỉ quét ảnh giả lập</small></span>
       </button>
-      <input type="file" id="fileAnh" accept="image/*" hidden>
+      <input type="file" id="fileAnh" accept="image/jpeg,image/png,image/webp" hidden>
       <p id="ttAnh" role="status"></p>
       <div id="xemAnh"></div>
       <div class="segmented mode" role="group" aria-label="Chọn cách diễn giải">
-        <button id="localMode" aria-pressed="false"><i data-icon="shield"></i>Tại máy</button>
-        <button id="aiMode" aria-pressed="true"><i data-icon="stars"></i>Dùng AI</button>
+        <button id="localMode" aria-pressed="true"><i data-icon="shield"></i>Tại máy</button>
+        <button id="aiMode" aria-pressed="false"><i data-icon="stars"></i>Thử AI mẫu</button>
       </div>
       <div class="actions">
         <button class="primary" id="btLocal" hidden><i data-icon="file"></i>Giải thích theo luật</button>
         <button class="primary" id="btHe"><i data-icon="layers"></i>Chạy hệ thống 4 tầng</button>
-        <button id="btRaw"><i data-icon="stars"></i>Hỏi thẳng AI</button>
+        <button id="btRaw"><i data-icon="stars"></i>Hỏi AI với mẫu</button>
       </div>
       <p class="model" id="modelLine"><i data-icon="cpu"></i><span id="modelName"></span></p>
-      <p id="localHint" hidden>Chỉ xử lý văn bản trong trình duyệt. Mở Dùng AI để quét ảnh và kết nối Ollama.</p>
+      <p id="localHint" hidden>Dữ liệu tự nhập chỉ xử lý trên máy. AI chỉ hoạt động với phiếu mẫu có sẵn.</p>
       <p id="destination"></p>
       <p id="tt" role="status"></p>
     </section>
@@ -171,19 +200,18 @@
       </div>
       <div id="khungHoi" hidden>
         <h3>Hỏi thêm về kết quả</h3>
-        <p>Câu hỏi được gửi đến Ollama cùng dữ liệu chỉ số. Hệ thống chỉ trả lời trong phạm vi phiếu.</p>
+        <p>Chỉ gửi câu hỏi và phiếu mẫu có sẵn tới Ollama trên máy.</p>
         <div id="tinNhan" role="log"></div>
         <div class="hangnut">
-          <input id="cauHoi" aria-label="Câu hỏi" placeholder="Ví dụ, chỉ số nào ngoài khoảng?">
+          <select id="cauHoi" aria-label="Câu hỏi mẫu"></select>
           <button class="primary" id="btHoi">Gửi câu hỏi</button>
-          <button id="btMic">Hỏi bằng giọng nói</button>
         </div>
         <p id="ttHoi" role="status"></p>
       </div>
     </section>
   </div>
   <footer>
-    <p><i data-icon="info"></i> Chỉ nhập dữ liệu giả lập. Kiểm tra địa chỉ Ollama trước khi dùng AI.</p>
+    <p><i data-icon="info"></i> Chỉ nhập dữ liệu giả lập. Phiên tự đóng sau 5 phút không hoạt động.</p>
     <p>HI26-0013 &nbsp; · &nbsp; Trương Quang Đại, Võ Hoàng Khang &nbsp; · &nbsp; HUTECH</p>
   </footer>
 </main>
@@ -191,7 +219,7 @@
 <main id="records" class="wrap" hidden>
   <div class="row rec-title">
     <div>
-      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4</div>
+      <div class="eyebrow">HEALTHINFO IV &nbsp; · &nbsp; DEMO V4.1</div>
       <h1>Hồ sơ xét nghiệm</h1>
       <p id="storageLabel"></p>
     </div>
@@ -281,7 +309,7 @@
   <div class="statusNote" id="cacheDetails" role="status"></div>
   <p>Bản ngoại tuyến gồm giao diện, bộ luật, giọng Piper và báo cáo thực nghiệm. Hồ sơ chỉ được lưu lâu dài khi bạn mở kho có mật khẩu.</p>
   <h3>Chế độ tại máy</h3>
-  <p>Nhập văn bản, xem giải thích theo luật, so sánh hai phiếu, nghe tóm tắt và in. Chế độ này tắt quét ảnh, micro, Ollama và giọng trực tuyến.</p>
+  <p>Nhập văn bản, xem giải thích theo luật, so sánh hai phiếu, nghe tóm tắt và in. Quét ảnh cần gói OCR cùng nguồn. Ollama chỉ dùng cho các phiếu mẫu có sẵn.</p>
   <h3 id="installTitle">Cài ứng dụng</h3>
   <p id="installHelp">Trong trình duyệt hỗ trợ, mở trình đơn và chọn cài ứng dụng hoặc thêm vào màn hình chính. Trên iPhone, mở Chia sẻ trong Safari.</p>
   <div class="hangnut">
@@ -339,30 +367,8 @@
     <h3>Lời giải thích và hỏi đáp</h3>
     <p>Chọn giọng đọc văn bản sau khi chạy hệ thống 4 tầng.</p>
     <div class="caidat">
-      <div><label for="giong">Nguồn giọng đọc</label>
-        <select id="giong">
-          <option value="trinhduyet">Giọng của trình duyệt</option>
-          <option value="gemini">Gemini Live · Google</option>
-        </select>
-      </div>
       <div id="deviceVoice"><label for="localVoice">Giọng tiếng Việt</label>
         <select id="localVoice"></select>
-      </div>
-      <div id="geminiVoice" hidden><label for="giongGemini">Tên giọng Gemini</label>
-      <select id="giongGemini">
-        <option value="vi-vn-csagent-3">Nữ 39 tuổi, nhẹ nhàng, dễ chịu</option>
-        <option value="vi-vn-assistant-4">Nữ 34 tuổi, ấm áp, giọng trầm</option>
-        <option value="vi-vn-csagent-4">Nữ 24 tuổi, thân thiện</option>
-        <option value="vi-vn-assistant-8">Nữ 24 tuổi, trẻ trung</option>
-        <option value="vi-vn-assistant-2">Nữ 37 tuổi, ấm áp</option>
-        <option value="vi-vn-advisor-1">Nữ 33 tuổi, điềm đạm</option>
-        <option value="vi-vn-tutor-5">Nữ 22 tuổi, rõ ràng</option>
-        <option value="vi-vn-advisor-2">Nam 33 tuổi, điềm đạm</option>
-        <option value="vi-vn-tutor-2">Nam 62 tuổi, chậm rãi</option>
-      </select></div>
-      <div id="geminiKey" hidden><label for="khoaGemini">Khóa API Gemini</label>
-        <input id="khoaGemini" autocomplete="off" type="password" placeholder="Nhập khóa cho phiên này">
-        <div class="nho" id="ghiChuKhoa"></div>
       </div>
     </div>
     <p id="voiceHint"></p>
@@ -381,10 +387,10 @@
     <button data-model="qwen2.5:3b">Qwen 2.5 · 3B<small>1,9 GB · Mặc định</small></button>
   </div>
   <p>Dung lượng tải tham khảo. Ba bản nhỏ đang thử nghiệm. Cần cài mô hình trên máy chủ trước khi dùng.</p>
-  <p>Bảng chỉ số chạy ngay trong trình duyệt. Hai nút AI gửi dữ liệu đến địa chỉ Ollama bạn chọn. Nếu dùng đường hầm, dữ liệu sẽ đi qua dịch vụ trung gian.</p>
+  <p>Chỉ thử với phiếu mẫu và mô hình đã cài trên máy. Tắt dịch vụ đám mây của Ollama bằng <code>OLLAMA_NO_CLOUD=1</code> rồi khởi động lại Ollama.</p>
   <div class="caidat model-settings">
-    <div><label for="url">Địa chỉ Ollama</label><input id="url" value="http://localhost:11434"></div>
-    <div><label for="model">Mô hình</label><input id="model" value="qwen2.5:3b" spellcheck="false"></div>
+    <div><label for="url">Địa chỉ Ollama</label><select id="url"><option>http://127.0.0.1:11434</option><option>http://127.0.0.1:11435</option></select></div>
+    <div><label for="model">Mô hình</label><input id="model" autocomplete="off" value="qwen2.5:3b" spellcheck="false"></div>
     <div><label for="solan">Số lần thử tối đa</label><input id="solan" type="number" min="1" max="5" value="2"></div>
   </div>
   <div class="hangnut">
@@ -412,7 +418,6 @@
   <div class="hangnut">
     <button id="btThang">Gọi thẳng cổng 11434</button>
     <button id="btCauNoi">Dùng cầu nối cổng 11435</button>
-    <button id="btDan">Dán địa chỉ đường hầm</button>
   </div>
   <p>Để dùng AI, khởi động Ollama và tải mô hình đã chọn. Nếu trình duyệt chặn kết nối từ Vercel, thử chạy <code>python cau_noi.py</code> trong thư mục <code>demo</code> rồi chọn cổng 11435.</p>
   </details>
